@@ -1,0 +1,119 @@
+# 6ft8 Construction Website
+
+A lead-generation and credibility WordPress site for 6ft8 Construction. Visitors browse services and completed
+projects, read testimonials, and submit a quote request or contact message; leads are stored in MySQL, emailed to
+staff, and managed from the WordPress dashboard.
+
+**Current status:** Phase 0 (local environment) and most of Phase 1 (`6ft8-core` plugin: CPTs, taxonomies, custom
+fields, leads tables, roles, scheduled tasks) are done. Phase 2 (theme/templates) covers the homepage and the
+single-service/single-project templates; lead capture forms, the admin leads UI, and content population are not
+started yet. The single source of truth for product behaviour is the spec:
+[`construction_website_spec.md`](construction_website_spec.md).
+
+## Prerequisites
+
+The following tools must be installed on your machine before getting started:
+
+- **Docker** and **Docker Compose** — runs the local WordPress + MySQL stack.
+- **Composer** — installs PHPCS/WPCS for linting.
+- **git**
+
+## Local development setup
+
+1. Clone the repository.
+
+2. Create your local `.env` from the example:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Then open `.env` and set real values for `DB_PASSWORD` and `DB_ROOT_PASSWORD` (any local-only value works —
+   nothing here is production-facing):
+
+   ```bash
+   # Generate a random value for each:
+   openssl rand -hex 16
+   ```
+
+3. Start the Docker services:
+
+   ```bash
+   docker compose up -d
+   ```
+
+   This runs MySQL 8.0 (utf8mb4) and WordPress on PHP 8.2/Apache. `wp-content/themes` and `wp-content/plugins` are
+   bind-mounted from this repo, but WordPress core itself lives only in the Docker volume — it is never checked in.
+
+4. Install WordPress (first run only — skip this once the `wp_core` volume already has an install):
+
+   ```bash
+   docker compose run --rm wpcli wp core install \
+     --url="http://localhost:8080" \
+     --title="6ft8 Construction" \
+     --admin_user="admin" \
+     --admin_password="<choose-a-password>" \
+     --admin_email="you@example.com" \
+     --skip-email
+
+   docker compose run --rm wpcli wp rewrite structure '/%postname%/' --hard
+   docker compose run --rm wpcli wp plugin activate 6ft8-core
+   docker compose run --rm wpcli wp theme activate 6ft8-theme
+   ```
+
+5. Visit the site:
+
+   - Front end: <http://localhost:8080/>
+   - Admin: <http://localhost:8080/wp-admin/>
+
+   The database is also reachable at `localhost:3307` (credentials in `.env`) if you want to point a GUI client at
+   it.
+
+## Running WP-CLI commands
+
+Any WP-CLI command can be run the same way, against the running stack:
+
+```bash
+docker compose run --rm wpcli wp <command>
+```
+
+For example, to list registered post types:
+
+```bash
+docker compose run --rm wpcli wp post-type list --fields=name,public
+```
+
+## Linting
+
+```bash
+composer install
+
+# Check the plugin and theme against WordPress Coding Standards:
+./vendor/bin/phpcs --standard=phpcs.xml.dist
+
+# Auto-fix what can be fixed automatically:
+./vendor/bin/phpcbf --standard=phpcs.xml.dist
+```
+
+## Project structure
+
+```
+wp-content/
+  plugins/
+    6ft8-core/      # custom post types, taxonomies, custom fields, lead
+                    # capture, admin screens, REST endpoints, scheduled tasks
+  themes/
+    6ft8-theme/     # block theme: theme.json, templates, parts, patterns
+docker-compose.yml              # local WordPress + MySQL stack
+phpcs.xml.dist                  # WordPress Coding Standards ruleset
+construction_website_spec.md    # full project specification
+```
+
+See [`construction_website_spec.md`](construction_website_spec.md) §8 for the full plugin/theme file breakdown, and
+§22–§24 for the phased execution plan.
+
+## Contributing
+
+Run `./vendor/bin/phpcs --standard=phpcs.xml.dist` cleanly before committing plugin or theme changes. The
+`.claude/agents/` and `.claude/commands/` directories define a Research → Design → Plan → Implement workflow for
+larger changes.
