@@ -4,10 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Status
 
-As of 2026-12-02, **Phase 0 (local environment) is done, most of Phase 1 (the `6ft8-core` plugin foundation) is
-done, and Phase 2 (theme/templates) covers the homepage plus the single-service/single-project templates.** Lead
-capture (Phase 3), the admin leads UI (Phase 4), and content population (Phase 5) have not started — several
-classes exist with real structure but stub method bodies (see Planned Architecture below for exactly which). The
+As of 2026-12-02, **Phases 0, 1, 3 and 4 are done** (local environment, the `6ft8-core` plugin foundation, lead
+capture, and the admin leads UI), **Phase 2 (theme/templates) covers the homepage plus the
+single-service/single-project templates**, and **Phase 5 (content population) hasn't started**. Job applications
+(§9.8) are the one deliberately deferred piece of Phase 3 — no Careers page exists yet to submit from. The
 authoritative product/design source is [`construction_website_spec.md`](construction_website_spec.md). All further
 implementation follows the structure and phased plan (§22–§24) laid out there.
 
@@ -16,24 +16,21 @@ implementation follows the structure and phased plan (§22–§24) laid out ther
   `wp-content/plugins` are bind-mounted from this repo; WordPress core itself lives only in the `wp_core` Docker
   volume and is never checked in.
 - `composer.json` / `phpcs.xml.dist`: PHPCS + WPCS, scoped to `wp-content/plugins/6ft8-core` and
-  `wp-content/themes/6ft8-theme`. Runs clean across all 28 PHP files as of the last check.
+  `wp-content/themes/6ft8-theme`. Runs clean across all 32 PHP files as of the last check.
 - `.env.example`, `.gitignore`, `.editorconfig`, `README.md`.
 
-**Phase 1 — `6ft8-core` plugin foundation (mostly done):**
+**Phase 1 — `6ft8-core` plugin foundation ✅:**
 - `includes/class-post-types.php`, `class-taxonomies.php`: the 5 CPTs and 4 taxonomies from §14.1/§14.2, fully
   registered and verified (`wp post-type list` / `wp taxonomy list`).
 - `includes/class-custom-fields.php`: §14.3 service/project meta fields via plain `register_post_meta()` + a basic
   classic meta box (not ACF — that plugin choice from §6.3 hasn't been made yet).
-- `includes/class-leads-db.php`: all 5 custom tables (§14.4–§14.8) via `dbDelta()`, plus prepared-statement CRUD.
-  Table creation and CRUD methods work; nothing calls `insert_lead()` yet (see Phase 3 below).
-- `includes/class-activity-log.php`: writes to `wp_cc_event_log`. Works, but nothing calls it yet either.
+- `includes/class-leads-db.php`: all 5 custom tables (§14.4–§14.8) via `dbDelta()`, plus prepared-statement CRUD,
+  filtering/sorting/search (`list_leads()`/`count_leads()`), and rate-limit/duplicate-detection lookups.
+- `includes/class-activity-log.php`: writes to `wp_cc_event_log`, called from lead submission and admin actions.
 - Sales role (`cc_sales`) + `edit_cc_leads` capability: created on plugin activation (§13.5).
 - `includes/class-scheduler.php`: all 7 recurring background tasks (§18) are correctly scheduled (verified via
-  `wp cron event list`), but every callback body is a no-op stub.
-- **Still stubs** (registered/wired, but the method bodies return `501`/do nothing): `class-lead-handler.php`
-  (`submit_lead`, `submit_application`), `class-lead-admin.php` (all admin REST callbacks + the Leads admin page),
-  `class-notifications.php` (`send_staff_notification`, `send_client_confirmation`, `retry_failed_emails`),
-  `class-settings.php` (settings page UI).
+  `wp cron event list`); `cc_retry_failed_emails`'s body is real (delegates to `CC_Notifications`), the other 6
+  callback bodies are still no-op stubs (see Phase 5 below).
 
 **Phase 2 — Theme (`6ft8-theme`), partial:**
 - `theme.json`: charcoal/white/orange palette + typography tokens.
@@ -51,9 +48,37 @@ implementation follows the structure and phased plan (§22–§24) laid out ther
   gallery has no lightbox/before-after slider (placeholder only); Google Maps embed is a placeholder pending an
   API key.
 
-The **next implementation steps** are: **(1)** Phase 3 — implement `CC_Lead_Handler::submit_lead()` (validation,
-honeypot/Turnstile, rate limiting, duplicate detection §11.4, lead routing §11.1, priority scoring §11.2) and wire
-`CC_Notifications` to actually send mail; **(2)** Phase 4 — the Leads admin screen and REST endpoints.
+**Phase 3 — Lead Capture ✅ (Quote Request + Contact; Job Application deferred):**
+- `CC_Lead_Handler::submit_lead()`: full validation (§17.1), honeypot + Turnstile (passes through when no secret
+  key is configured, so local dev isn't blocked), rate limiting, duplicate detection, priority scoring (§11.2),
+  lead routing (§11.1), file uploads, and triggering the notification emails synchronously.
+- `includes/class-uploads.php` (new, not in the original §8 list): validates real file MIME/size (sniffed content,
+  not extension) and stores attachments in `wp-content/uploads/cc-private/` — randomized filenames, `.htaccess`
+  deny-all, confirmed a direct request to an uploaded file returns `403`.
+- `CC_Notifications`: renders the real email templates and sends via `wp_mail()`, logging to `wp_cc_email_log`;
+  `retry_failed_emails` re-attempts failures.
+- `6ft8-theme` `patterns/quote-form.php` + `patterns/contact-form.php` + `assets/js/forms.js`: fetch-based
+  submission, inline field errors, success-state swap — seeded as the live `/request-a-quote/` and `/contact/`
+  pages.
+- `submit_application()` (job applications, §9.8) is still a stub — no Careers page/listing exists yet to submit
+  from.
+
+**Phase 4 — Lead Management in Admin ✅:**
+- `includes/class-leads-list-table.php` (new): a `WP_List_Table` with sortable columns, status/type filters,
+  search, and bulk actions (mark spam, archive/soft-delete).
+- `CC_Lead_Admin`: the detail view (status/assignment editing, notes timeline, attachment links, resend-notification
+  buttons), a dashboard widget, and all 6 admin REST endpoints (`get_leads`, `get_lead`, `update_lead`, `add_note`,
+  `resend_email`, `export_leads`) — no longer stubs. CSV export runs as a separate `admin_post_cc_export_leads`
+  handler, not a list-table bulk action (see Non-Obvious Design Rules). Sales-role row scoping
+  (`current_scope_user_id()`) is applied consistently across the list, detail view, CSV export, and every REST
+  endpoint — verified live with a second test user.
+- `CC_Settings`: real fields for company info, lead routing (§11.1), and retention periods (§19) — verified a live
+  quote submission routes to a configured address instead of falling back to `admin_email`.
+
+The **next implementation steps** are: **(1)** the 6 stub cron task bodies (`cc_remind_unactioned_leads`,
+`cc_purge_spam_leads`, `cc_close_expired_job_postings`, `cc_anonymize_old_leads`, `cc_purge_expired_attachments`,
+`cc_weekly_leads_summary`); **(2)** the remaining Phase 2 theme templates (`archive-service.html`,
+`archive-project.html`, `single-post.html`, `404.html`); **(3)** Phase 5 content population.
 
 ## Workflow Tooling
 
@@ -89,9 +114,10 @@ wp-content/
   plugins/
     6ft8-core/
       6ft8-core.php
-      includes/            # CPTs, taxonomies, custom fields, leads DB, lead
-                            # handler, lead admin, notifications, REST API,
-                            # scheduler, activity log, settings
+      includes/            # CPTs, taxonomies, custom fields, leads DB,
+                            # leads list table, uploads, lead handler, lead
+                            # admin, notifications, REST API, scheduler,
+                            # activity log, settings
       templates/emails/     # staff-new-lead.php, client-confirmation.php
       uninstall.php
   themes/
@@ -118,15 +144,20 @@ Visitor finds site → views services/projects → submits quote request → lea
 `cc_weekly_leads_summary`.
 
 Task implementation status: **Scheduling/registration implemented** for all 9 hooks (custom `cc_fifteen_minutes`
-cron interval registered correctly; verified live via `wp cron event list`). **All 9 callback bodies are no-op
-stubs** — none of them do real work yet. `cc_send_staff_notification`/`cc_send_client_confirmation` are
-*intentionally* not part of the recurring schedule — they're meant to fire synchronously on form submit (to meet
-the 1-minute notification target in spec §25.5), with the cron used only for retries — but `CC_Lead_Handler`
-doesn't call them yet since lead submission itself is still a stub.
+cron interval registered correctly; verified live via `wp cron event list`). `cc_send_staff_notification` and
+`cc_send_client_confirmation` are *intentionally* not part of the recurring schedule — `CC_Lead_Handler::submit_lead()`
+fires them synchronously via `do_action()` on form submit (to meet the 1-minute notification target in spec
+§25.5), and the detail-view "resend" buttons / REST `resend-email` endpoint fire them the same way.
+`cc_retry_failed_emails` has a real body (`CC_Notifications::retry_failed_emails()` — re-sends rows in
+`wp_cc_email_log` with `status = 'failed'`). **The other 6 callback bodies are still no-op stubs**:
+`cc_remind_unactioned_leads`, `cc_purge_spam_leads`, `cc_close_expired_job_postings`, `cc_anonymize_old_leads`,
+`cc_purge_expired_attachments`, `cc_weekly_leads_summary`.
 
-**REST routes** (§16) — all registered in `CC_REST_API` and respond correctly (public routes return `501`, admin
-routes correctly return `401` when unauthenticated), but the underlying `CC_Lead_Handler`/`CC_Lead_Admin` callbacks
-are stubs with no real logic.
+**REST routes** (§16) — all registered in `CC_REST_API` and fully implemented, verified live end-to-end (not just
+read): the public `/leads` endpoint (validation, spam/rate-limit/duplicate handling, file uploads) and all 6 admin
+endpoints (`get_leads`, `get_lead`, `update_lead`, `add_note`, `resend_email`, `export_leads`, plus the
+authenticated `attachments/{id}` download). `/applications` (job applications) is still a `501` stub — see Phase 3
+above.
 
 ## Non-Obvious Design Rules
 
@@ -147,19 +178,36 @@ These come from the spec, or from bugs caught while building this, and are easy 
   model.** It's intentionally not rendered rather than faked.
 - **`budget_range` is collected but hidden from public display by default** on both leads (§15) and projects
   (§14.3) — don't surface it in a template without checking this is actually wanted.
-- **Leads must never store raw IP addresses** — only a salted hash (`ip_hash`), for rate limiting (§19). This
-  matters once `CC_Lead_Handler::submit_lead()` is actually implemented.
+- **Leads never store raw IP addresses** — only a salted hash (`ip_hash` = `hash('sha256', $ip . wp_salt('auth'))`),
+  used for rate limiting (§19, §11.4).
 - **The Sales role's "assigned leads only" restriction is row-level application logic, not a WordPress
-  capability.** `edit_cc_leads` just grants access to the leads feature generally; both the admin screen and REST
-  endpoints must additionally filter by `assigned_to = current_user_id` for Sales-only users (§13.5, §16.2) — not
-  implemented yet since the admin screen itself is a stub.
+  capability.** `edit_cc_leads` just grants access to the leads feature generally. `CC_Lead_Admin::current_scope_user_id()`
+  implements the actual scoping (returns the current user's ID unless they're administrator/editor) and is applied
+  consistently everywhere: the list table, the detail view, CSV export, and every REST endpoint via the shared
+  `deny_unless_accessible()` helper. Verified live with a second test user.
+- **`created_at` is stored in site-local time** (`current_time('mysql')`), not UTC. Any cutoff/lookback comparison
+  against it (rate limiting, duplicate detection, the dashboard widget's "this week" count) must compute the cutoff
+  via `current_time('timestamp')`, not `time()`/`gmdate()` — mixing the two silently breaks the comparison with no
+  error, exactly as it did the first time (rate limiting and duplicate detection didn't work at all until this was
+  fixed). Grep for `current_time( 'timestamp' )` in `class-leads-db.php` for the pattern to copy.
+- **A custom `wp-admin` page callback (registered via `add_menu_page()`) cannot redirect or change response
+  headers from inside the callback itself** — `admin-header.php` has already sent the HTML/200 status by the time
+  the callback runs. `CC_Lead_Admin::render_detail_view()` processes its POSTs (status/assignment update, add
+  note, resend email) inline and re-renders the same page with a success notice, rather than
+  post-redirect-getting. CSV export is a separate `admin_post_cc_export_leads` handler for the same reason — it's
+  not a `WP_List_Table` bulk action, since a bulk action runs inside the already-rendering list page and could
+  never send `Content-Type: text/csv` in time.
 - **The leads "delete" bulk action is a soft-delete** (`status` → `archived`), never a hard SQL `DELETE` — rows must
   never disappear, since `wp_cc_lead_notes`/`wp_cc_event_log` reference them by ID (§13.2).
 - **`uninstall.php` must never delete lead data** unless an admin has explicitly opted in via the
   `cc_core_delete_data_on_uninstall` option — there is no UI for that option yet, so in practice uninstalling today
   always preserves data.
+- **Email templates rendered via `extract()` + `include` need explicit newlines.** Several `printf()` calls back to
+  back inside one `<?php ?>` block with no literal text between them produces output with no line breaks at all —
+  this happened in both `templates/emails/*.php` the first time; each format string now ends in `\n` explicitly.
 - **No automated tests exist yet**, despite PHPUnit being listed as a to-do in the spec's own task breakdown
-  (§23.1, §23.13) — that's a planned checklist item, not something already set up.
+  (§23.1, §23.13) — that's a planned checklist item, not something already set up. Everything above was verified
+  by hand (WP-CLI, curl, and Playwright screenshots) rather than an automated suite.
 
 ## Status / Choice Enums
 
@@ -192,7 +240,29 @@ Useful WP-CLI checks when changing CPTs/taxonomies/cron:
 docker compose run --rm wpcli wp post-type list --fields=name,public
 docker compose run --rm wpcli wp taxonomy list --fields=name,hierarchical,object_type
 docker compose run --rm wpcli wp cron event list --fields=hook,next_run_relative,schedule
+docker compose run --rm wpcli wp cron event run <hook>          # trigger a scheduled task on demand
+```
+
+Calling an authenticated `cc/v1/admin/*` REST endpoint with `curl` needs both the login cookie **and** a REST
+nonce — cookie auth alone 401s with `rest_cookie_invalid_nonce` (this is WP core's CSRF protection, not a bug):
+
+```bash
+COOKIEJAR=$(mktemp)
+curl -s -c "$COOKIEJAR" -b "$COOKIEJAR" -L -X POST "http://localhost:8080/wp-login.php" \
+  --data-urlencode "log=<user>" --data-urlencode "pwd=<pass>" --data-urlencode "wp-submit=Log In" \
+  --data-urlencode "redirect_to=http://localhost:8080/wp-admin/" --data-urlencode "testcookie=1" -o /dev/null
+NONCE=$(curl -s -b "$COOKIEJAR" "http://localhost:8080/wp-admin/admin-ajax.php?action=rest-nonce")
+curl -s -b "$COOKIEJAR" -H "X-WP-Nonce: ${NONCE}" "http://localhost:8080/wp-json/cc/v1/admin/leads"
+```
+
+To test Sales-role row scoping, create a second user and check the same way:
+
+```bash
+docker compose run --rm wpcli wp user create sales.rep sales.rep@example.com --role=cc_sales --user_pass='...' --display_name="..."
 ```
 
 No test suite exists yet (see Non-Obvious Design Rules). Until one exists, verify changes by activating the
-plugin/theme, checking `docker compose logs wordpress` for PHP errors, and loading the relevant page.
+plugin/theme, checking `docker compose logs wordpress` for PHP errors, and loading the relevant page — for admin
+screens specifically, log in via Playwright/curl as above rather than assuming a code read is enough; several real
+bugs here (the local-time/UTC mismatch, the broken email templates, the post-submit form not hiding) were only
+caught by actually exercising the feature in a browser.
