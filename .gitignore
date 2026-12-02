@@ -1,0 +1,21 @@
+# Secrets / local env
+.env
+
+# WordPress core and uploads are not part of this repo — only
+# wp-content/themes/6ft8-theme and wp-content/plugins/6ft8-core are tracked.
+# The wordpress:php8.2-apache image seeds bind-mounted wp-content/plugins and
+# wp-content/themes with its bundled defaults (akismet, hello.php, twentytwenty*,
+# index.php stubs) on first run — ignore everything there except our own code.
+wp-content/uploads/
+wp-content/upgrade/
+wp-content/cache/
+wp-content/plugins/*
+!wp-content/plugins/6ft8-core
+wp-content/themes/*
+!wp-content/themes/6ft8-theme
+
+# Dev tooling
+node_modules/
+vendor/
+.DS_Store
+*.log
