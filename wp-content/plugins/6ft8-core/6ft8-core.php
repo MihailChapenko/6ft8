@@ -21,6 +21,7 @@ define( 'CC_CORE_URL', plugin_dir_url( __FILE__ ) );
 
 require_once CC_CORE_PATH . 'includes/class-post-types.php';
 require_once CC_CORE_PATH . 'includes/class-taxonomies.php';
+require_once CC_CORE_PATH . 'includes/class-custom-fields.php';
 require_once CC_CORE_PATH . 'includes/class-leads-db.php';
 require_once CC_CORE_PATH . 'includes/class-activity-log.php';
 require_once CC_CORE_PATH . 'includes/class-lead-handler.php';
@@ -44,6 +45,7 @@ final class CC_Core_Plugin {
 	private function __construct() {
 		CC_Post_Types::instance();
 		CC_Taxonomies::instance();
+		CC_Custom_Fields::instance();
 		CC_Lead_Handler::instance();
 		CC_Lead_Admin::instance();
 		CC_Notifications::instance();

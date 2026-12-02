@@ -1,0 +1,333 @@
+<?php
+/**
+ * Custom fields for the service and project CPTs (§14.3). Not in the
+ * original §8 file list, but §23.5 ("Register custom fields") needs a home
+ * and the ACF/Meta Box plugin choice (§6.3) hasn't been made yet, so this
+ * registers plain post meta plus a minimal classic meta box — functional,
+ * not the polished repeater UI ACF would give; swap out once that plugin
+ * decision is made.
+ *
+ * Gallery, before_after_pairs and the service "icon" field (§14.3) are not
+ * implemented here — they need a media-library picker UI that's out of
+ * scope for this pass.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class CC_Custom_Fields {
+
+	private static ?CC_Custom_Fields $instance = null;
+
+	public static function instance(): CC_Custom_Fields {
+		if ( null === self::$instance ) {
+			self::$instance = new self();
+		}
+		return self::$instance;
+	}
+
+	private function __construct() {
+		add_action( 'init', array( __CLASS__, 'register_meta' ) );
+		add_action( 'add_meta_boxes', array( $this, 'add_meta_boxes' ) );
+		add_action( 'save_post_service', array( $this, 'save_service_meta' ) );
+		add_action( 'save_post_project', array( $this, 'save_project_meta' ) );
+	}
+
+	public static function register_meta(): void {
+		register_post_meta(
+			'service',
+			'cc_short_description',
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => 'sanitize_textarea_field',
+				'auth_callback'     => array( __CLASS__, 'can_edit' ),
+			)
+		);
+
+		register_post_meta(
+			'service',
+			'cc_included_items',
+			array(
+				'type'          => 'array',
+				'single'        => true,
+				'show_in_rest'  => array(
+					'schema' => array(
+						'type'  => 'array',
+						'items' => array( 'type' => 'string' ),
+					),
+				),
+				'auth_callback' => array( __CLASS__, 'can_edit' ),
+			)
+		);
+
+		register_post_meta(
+			'service',
+			'cc_faq',
+			array(
+				'type'          => 'array',
+				'single'        => true,
+				'show_in_rest'  => array(
+					'schema' => array(
+						'type'  => 'array',
+						'items' => array(
+							'type'       => 'object',
+							'properties' => array(
+								'question' => array( 'type' => 'string' ),
+								'answer'   => array( 'type' => 'string' ),
+							),
+						),
+					),
+				),
+				'auth_callback' => array( __CLASS__, 'can_edit' ),
+			)
+		);
+
+		foreach ( array( 'cc_completion_year', 'cc_project_size', 'cc_duration', 'cc_budget_range' ) as $key ) {
+			register_post_meta(
+				'project',
+				$key,
+				array(
+					'type'              => 'string',
+					'single'            => true,
+					'show_in_rest'      => true,
+					'sanitize_callback' => 'sanitize_text_field',
+					'auth_callback'     => array( __CLASS__, 'can_edit' ),
+				)
+			);
+		}
+
+		foreach ( array( 'cc_challenge', 'cc_solution', 'cc_result' ) as $key ) {
+			register_post_meta(
+				'project',
+				$key,
+				array(
+					'type'              => 'string',
+					'single'            => true,
+					'show_in_rest'      => true,
+					'sanitize_callback' => 'wp_kses_post',
+					'auth_callback'     => array( __CLASS__, 'can_edit' ),
+				)
+			);
+		}
+
+		register_post_meta(
+			'project',
+			'cc_is_featured',
+			array(
+				'type'          => 'boolean',
+				'single'        => true,
+				'show_in_rest'  => true,
+				'auth_callback' => array( __CLASS__, 'can_edit' ),
+			)
+		);
+
+		register_post_meta(
+			'project',
+			'cc_client_testimonial_id',
+			array(
+				'type'              => 'integer',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => 'absint',
+				'auth_callback'     => array( __CLASS__, 'can_edit' ),
+			)
+		);
+	}
+
+	public static function can_edit(): bool {
+		return current_user_can( 'edit_posts' );
+	}
+
+	public function add_meta_boxes(): void {
+		add_meta_box( 'cc_service_fields', __( '6ft8: Service Details', '6ft8-core' ), array( $this, 'render_service_meta_box' ), 'service', 'normal', 'high' );
+		add_meta_box( 'cc_project_fields', __( '6ft8: Project Details', '6ft8-core' ), array( $this, 'render_project_meta_box' ), 'project', 'normal', 'high' );
+	}
+
+	public function render_service_meta_box( WP_Post $post ): void {
+		wp_nonce_field( 'cc_save_service_meta', 'cc_service_meta_nonce' );
+
+		$short_description = get_post_meta( $post->ID, 'cc_short_description', true );
+		$included_items    = get_post_meta( $post->ID, 'cc_included_items', true );
+		$faq               = get_post_meta( $post->ID, 'cc_faq', true );
+
+		$included_items_text = is_array( $included_items ) ? implode( "\n", $included_items ) : '';
+		$faq_text            = is_array( $faq ) ? implode(
+			"\n\n",
+			array_map(
+				static function ( $pair ) {
+					return 'Q: ' . ( $pair['question'] ?? '' ) . "\nA: " . ( $pair['answer'] ?? '' );
+				},
+				$faq
+			)
+		) : '';
+		?>
+		<p>
+			<label for="cc_short_description"><strong><?php esc_html_e( 'Short description', '6ft8-core' ); ?></strong></label><br />
+			<textarea id="cc_short_description" name="cc_short_description" rows="2" style="width:100%;"><?php echo esc_textarea( $short_description ); ?></textarea>
+		</p>
+		<p>
+			<label for="cc_included_items"><strong><?php esc_html_e( 'What\'s included (one item per line)', '6ft8-core' ); ?></strong></label><br />
+			<textarea id="cc_included_items" name="cc_included_items" rows="5" style="width:100%;"><?php echo esc_textarea( $included_items_text ); ?></textarea>
+		</p>
+		<p>
+			<label for="cc_faq"><strong><?php esc_html_e( 'FAQ — "Q: ..." then "A: ..." per pair, blank line between pairs', '6ft8-core' ); ?></strong></label><br />
+			<textarea id="cc_faq" name="cc_faq" rows="8" style="width:100%;"><?php echo esc_textarea( $faq_text ); ?></textarea>
+		</p>
+		<?php
+	}
+
+	public function render_project_meta_box( WP_Post $post ): void {
+		wp_nonce_field( 'cc_save_project_meta', 'cc_project_meta_nonce' );
+
+		$year        = get_post_meta( $post->ID, 'cc_completion_year', true );
+		$size        = get_post_meta( $post->ID, 'cc_project_size', true );
+		$duration    = get_post_meta( $post->ID, 'cc_duration', true );
+		$budget      = get_post_meta( $post->ID, 'cc_budget_range', true );
+		$challenge   = get_post_meta( $post->ID, 'cc_challenge', true );
+		$solution    = get_post_meta( $post->ID, 'cc_solution', true );
+		$result      = get_post_meta( $post->ID, 'cc_result', true );
+		$is_featured = get_post_meta( $post->ID, 'cc_is_featured', true );
+		$testimonial = get_post_meta( $post->ID, 'cc_client_testimonial_id', true );
+
+		$budget_options = array(
+			''          => __( '— None —', '6ft8-core' ),
+			'under_25k' => __( 'Under $25k', '6ft8-core' ),
+			'25k_100k'  => __( '$25k–$100k', '6ft8-core' ),
+			'100k_500k' => __( '$100k–$500k', '6ft8-core' ),
+			'over_500k' => __( 'Over $500k', '6ft8-core' ),
+			'not_sure'  => __( 'Not sure', '6ft8-core' ),
+		);
+		?>
+		<p>
+			<label for="cc_completion_year"><strong><?php esc_html_e( 'Completion year', '6ft8-core' ); ?></strong></label>
+			<input type="number" id="cc_completion_year" name="cc_completion_year" value="<?php echo esc_attr( $year ); ?>" style="width:8rem;" />
+		</p>
+		<p>
+			<label for="cc_project_size"><strong><?php esc_html_e( 'Project size', '6ft8-core' ); ?></strong></label>
+			<input type="text" id="cc_project_size" name="cc_project_size" value="<?php echo esc_attr( $size ); ?>" placeholder="2,400 sq ft" />
+		</p>
+		<p>
+			<label for="cc_duration"><strong><?php esc_html_e( 'Duration', '6ft8-core' ); ?></strong></label>
+			<input type="text" id="cc_duration" name="cc_duration" value="<?php echo esc_attr( $duration ); ?>" placeholder="6 months" />
+		</p>
+		<p>
+			<label for="cc_budget_range"><strong><?php esc_html_e( 'Budget range (not shown publicly by default, §14.3)', '6ft8-core' ); ?></strong></label><br />
+			<select id="cc_budget_range" name="cc_budget_range">
+				<?php foreach ( $budget_options as $value => $label ) : ?>
+					<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $budget, $value ); ?>><?php echo esc_html( $label ); ?></option>
+				<?php endforeach; ?>
+			</select>
+		</p>
+		<p>
+			<label for="cc_challenge"><strong><?php esc_html_e( 'Challenge', '6ft8-core' ); ?></strong></label><br />
+			<textarea id="cc_challenge" name="cc_challenge" rows="3" style="width:100%;"><?php echo esc_textarea( $challenge ); ?></textarea>
+		</p>
+		<p>
+			<label for="cc_solution"><strong><?php esc_html_e( 'Solution', '6ft8-core' ); ?></strong></label><br />
+			<textarea id="cc_solution" name="cc_solution" rows="3" style="width:100%;"><?php echo esc_textarea( $solution ); ?></textarea>
+		</p>
+		<p>
+			<label for="cc_result"><strong><?php esc_html_e( 'Result', '6ft8-core' ); ?></strong></label><br />
+			<textarea id="cc_result" name="cc_result" rows="3" style="width:100%;"><?php echo esc_textarea( $result ); ?></textarea>
+		</p>
+		<p>
+			<label><input type="checkbox" name="cc_is_featured" value="1" <?php checked( $is_featured, true ); ?> /> <strong><?php esc_html_e( 'Featured on homepage', '6ft8-core' ); ?></strong></label>
+		</p>
+		<p>
+			<label for="cc_client_testimonial_id"><strong><?php esc_html_e( 'Client testimonial', '6ft8-core' ); ?></strong></label><br />
+			<?php
+			// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_dropdown_pages() escapes its own output.
+			wp_dropdown_pages(
+				array(
+					'post_type'        => 'testimonial',
+					'name'             => 'cc_client_testimonial_id',
+					'selected'         => $testimonial,
+					'show_option_none' => __( '— None —', '6ft8-core' ),
+				)
+			);
+			// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
+			?>
+		</p>
+		<?php
+	}
+
+	public function save_service_meta( int $post_id ): void {
+		if ( ! isset( $_POST['cc_service_meta_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['cc_service_meta_nonce'] ) ), 'cc_save_service_meta' ) ) {
+			return;
+		}
+
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+
+		if ( isset( $_POST['cc_short_description'] ) ) {
+			update_post_meta( $post_id, 'cc_short_description', sanitize_textarea_field( wp_unslash( $_POST['cc_short_description'] ) ) );
+		}
+
+		if ( isset( $_POST['cc_included_items'] ) ) {
+			$raw   = sanitize_textarea_field( wp_unslash( $_POST['cc_included_items'] ) );
+			$lines = preg_split( '/\r\n|\r|\n/', $raw );
+			$items = array_values( array_filter( array_map( 'sanitize_text_field', $lines ) ) );
+			update_post_meta( $post_id, 'cc_included_items', $items );
+		}
+
+		if ( isset( $_POST['cc_faq'] ) ) {
+			$raw = sanitize_textarea_field( wp_unslash( $_POST['cc_faq'] ) );
+			update_post_meta( $post_id, 'cc_faq', self::parse_faq_text( $raw ) );
+		}
+	}
+
+	public function save_project_meta( int $post_id ): void {
+		if ( ! isset( $_POST['cc_project_meta_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['cc_project_meta_nonce'] ) ), 'cc_save_project_meta' ) ) {
+			return;
+		}
+
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+
+		$text_fields = array( 'cc_project_size', 'cc_duration', 'cc_budget_range' );
+		foreach ( $text_fields as $field ) {
+			if ( isset( $_POST[ $field ] ) ) {
+				update_post_meta( $post_id, $field, sanitize_text_field( wp_unslash( $_POST[ $field ] ) ) );
+			}
+		}
+
+		if ( isset( $_POST['cc_completion_year'] ) ) {
+			update_post_meta( $post_id, 'cc_completion_year', absint( $_POST['cc_completion_year'] ) );
+		}
+
+		foreach ( array( 'cc_challenge', 'cc_solution', 'cc_result' ) as $field ) {
+			if ( isset( $_POST[ $field ] ) ) {
+				update_post_meta( $post_id, $field, wp_kses_post( wp_unslash( $_POST[ $field ] ) ) );
+			}
+		}
+
+		update_post_meta( $post_id, 'cc_is_featured', ! empty( $_POST['cc_is_featured'] ) );
+
+		if ( isset( $_POST['cc_client_testimonial_id'] ) ) {
+			update_post_meta( $post_id, 'cc_client_testimonial_id', absint( $_POST['cc_client_testimonial_id'] ) );
+		}
+	}
+
+	private static function parse_faq_text( string $text ): array {
+		$pairs  = array();
+		$blocks = preg_split( '/\r?\n\r?\n/', trim( $text ) );
+
+		foreach ( $blocks as $block ) {
+			if ( ! preg_match( '/Q:\s*(.+?)\s*\n\s*A:\s*(.+)/s', trim( $block ), $matches ) ) {
+				continue;
+			}
+
+			$pairs[] = array(
+				'question' => sanitize_text_field( $matches[1] ),
+				'answer'   => sanitize_textarea_field( $matches[2] ),
+			);
+		}
+
+		return $pairs;
+	}
+}
