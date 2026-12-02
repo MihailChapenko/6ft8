@@ -1259,6 +1259,21 @@ Deliverables:
 
 ## 23. Detailed Task Breakdown
 
+### 23.0 Discovery and Setup (Phase 0)
+
+- [ ] Finalize company branding (logo, colour palette, fonts) for [6ft8].
+- [ ] Register/confirm the production domain; replace every `[domain]` placeholder in this document once set.
+- [ ] Collect content inputs: services list, project photos, testimonials, team bios, licences, insurance,
+  certificates.
+- [ ] Run keyword and competitor research for local SEO (target service area and search terms).
+- [ ] Choose hosting provider, theme approach (custom vs. GeneratePress/Kadence/Astra) and final plugin list
+  (§6.3) — keep to ≤15 active plugins.
+- [ ] Decide the remaining open placeholders before they block downstream phases: lead-priority budget
+  threshold (§11.2), retention periods (§19: `[24]`/`[12]` months), minimum project/blog counts (Phase 5).
+- [ ] Set up Git repository, staging environment and backup strategy.
+- [ ] Configure email domain records (SPF, DKIM, DMARC) for the chosen SMTP provider.
+- [ ] Get client sign-off on the site map (§9.1) and wireframes before Phase 2 design work starts.
+
 ### 23.1 Repository and Development Environment
 
 - [ ] Create Git repository (theme + plugin only; exclude core and uploads).
