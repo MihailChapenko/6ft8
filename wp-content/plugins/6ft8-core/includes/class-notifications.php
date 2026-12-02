@@ -6,11 +6,8 @@
  * hooks do not ride the 5-minute cron); CC_Lead_Handler fires
  * `do_action( 'cc_send_staff_notification', $lead_id )` and
  * `do_action( 'cc_send_client_confirmation', $lead_id )` once a lead is saved.
- * Failed sends are expected to be logged via CC_Leads_DB::insert_email_log()
- * and retried by the `cc_retry_failed_emails` scheduled task.
- *
- * TODO (Phase 3): implement the method bodies below and wire the templates
- * in templates/emails/.
+ * Failed sends are logged via CC_Leads_DB::insert_email_log() and retried by
+ * the `cc_retry_failed_emails` scheduled task.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -33,12 +30,137 @@ class CC_Notifications {
 		add_action( 'cc_send_client_confirmation', array( $this, 'send_client_confirmation' ) );
 	}
 
-	/** TODO (Phase 3): render templates/emails/staff-new-lead.php and send via wp_mail(). */
-	public function send_staff_notification( int $lead_id ): void {}
+	public function send_staff_notification( int $lead_id ): void {
+		$lead = CC_Leads_DB::get_lead( $lead_id );
 
-	/** TODO (Phase 3): render templates/emails/client-confirmation.php and send via wp_mail(). */
-	public function send_client_confirmation( int $lead_id ): void {}
+		if ( ! $lead ) {
+			return;
+		}
 
-	/** TODO (Phase 3): re-attempt rows in wp_cc_email_log with status = 'failed'. */
-	public function retry_failed_emails(): void {}
+		$recipient = $this->determine_recipient( $lead['lead_type'], $lead['project_type'] ?? '' );
+		$service   = $lead['service_id'] ? get_the_title( (int) $lead['service_id'] ) : '';
+
+		$vars = array(
+			'name'             => $lead['full_name'],
+			'phone'            => $lead['phone'],
+			'email'            => $lead['email'],
+			'service'          => $service ? $service : __( 'Not specified', '6ft8-core' ),
+			'location'         => $lead['location'] ? $lead['location'] : __( 'Not specified', '6ft8-core' ),
+			'budget'           => $this->format_choice( $lead['budget_range'] ?? '' ),
+			'timeframe'        => $this->format_choice( $lead['start_timeframe'] ?? '' ),
+			'source'           => $lead['referral_source'] ? $lead['referral_source'] : __( 'Not specified', '6ft8-core' ),
+			'description'      => $lead['message'],
+			'attachment_count' => count( CC_Leads_DB::get_attachments_for_lead( $lead_id ) ),
+			'admin_lead_url'   => admin_url( 'admin.php?page=cc-leads&lead_id=' . $lead_id ),
+		);
+
+		if ( 'quote' === $lead['lead_type'] ) {
+			$project_type_label = $this->format_choice( $lead['project_type'] ?? '' );
+			$project_type_label = $project_type_label ? $project_type_label : __( 'residential', '6ft8-core' );
+			$location           = $lead['location'] ? $lead['location'] : '';
+
+			/* translators: 1: residential or commercial, 2: visitor's name, 3: city */
+			$subject = sprintf( __( 'New %1$s quote request - %2$s (%3$s)', '6ft8-core' ), $project_type_label, $lead['full_name'], $location );
+		} else {
+			/* translators: %s: visitor's name */
+			$subject = sprintf( __( 'New contact message - %s', '6ft8-core' ), $lead['full_name'] );
+		}
+
+		$body = $this->render_template( 'staff-new-lead', $vars );
+
+		$this->send( $lead_id, $recipient, 'staff-new-lead', $subject, $body );
+	}
+
+	public function send_client_confirmation( int $lead_id ): void {
+		$lead = CC_Leads_DB::get_lead( $lead_id );
+
+		if ( ! $lead ) {
+			return;
+		}
+
+		$service   = $lead['service_id'] ? get_the_title( (int) $lead['service_id'] ) : __( 'your project', '6ft8-core' );
+		$city      = $lead['location'] ? $lead['location'] : __( 'your area', '6ft8-core' );
+		$timeframe = $this->format_choice( $lead['start_timeframe'] ?? '' );
+		$timeframe = $timeframe ? $timeframe : __( 'To be discussed', '6ft8-core' );
+
+		$vars = array(
+			'name'           => $lead['full_name'],
+			'company_name'   => get_bloginfo( 'name' ),
+			'service'        => $service,
+			'city'           => $city,
+			'timeframe'      => $timeframe,
+			'phone'          => get_option( 'cc_core_company_phone', '[phone]' ),
+			'licence_number' => get_option( 'cc_core_licence_number', '[licence-number]' ),
+			'address'        => get_option( 'cc_core_company_address', '[address]' ),
+			'website'        => home_url( '/' ),
+		);
+
+		$subject = sprintf(
+			/* translators: %s: company name */
+			__( 'We received your request - %s', '6ft8-core' ),
+			get_bloginfo( 'name' )
+		);
+
+		$body = $this->render_template( 'client-confirmation', $vars );
+
+		$this->send( $lead_id, $lead['email'], 'client-confirmation', $subject, $body );
+	}
+
+	/** Re-attempts every row in wp_cc_email_log with status = 'failed' (§18.2 cc_retry_failed_emails). */
+	public function retry_failed_emails(): void {
+		foreach ( CC_Leads_DB::get_failed_emails( 20 ) as $log_row ) {
+			if ( ! $log_row['lead_id'] ) {
+				continue;
+			}
+
+			if ( 'staff-new-lead' === $log_row['template'] ) {
+				$this->send_staff_notification( (int) $log_row['lead_id'] );
+			} elseif ( 'client-confirmation' === $log_row['template'] ) {
+				$this->send_client_confirmation( (int) $log_row['lead_id'] );
+			}
+		}
+	}
+
+	private function send( int $lead_id, string $recipient, string $template, string $subject, string $body ): void {
+		$sent = wp_mail( $recipient, $subject, $body );
+
+		CC_Leads_DB::insert_email_log( $lead_id, $recipient, $template, $sent ? 'sent' : 'failed' );
+	}
+
+	private function render_template( string $template, array $vars ): string {
+		$file = CC_CORE_PATH . "templates/emails/{$template}.php";
+
+		if ( ! file_exists( $file ) ) {
+			return '';
+		}
+
+		extract( $vars, EXTR_SKIP ); // phpcs:ignore WordPress.PHP.DontExtract.extract_extract -- template variables are a fixed, known set documented in each template file's docblock, not arbitrary user input.
+
+		ob_start();
+		include $file;
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Lead routing (§11.1). Defaults to the site admin email for every
+	 * recipient until a real routing table is configured via the
+	 * `cc_core_routing_table` option (Phase 4 settings page writes to the
+	 * same option key — see CC_Settings::OPTION_ROUTING).
+	 */
+	private function determine_recipient( string $lead_type, string $project_type ): string {
+		$routing = get_option( CC_Settings::OPTION_ROUTING, array() );
+		$admin   = get_bloginfo( 'admin_email' );
+
+		$key = 'quote' === $lead_type
+			? ( 'commercial' === $project_type ? 'commercial' : 'residential' )
+			: $lead_type;
+
+		$recipient = $routing[ $key ] ?? '';
+
+		return is_email( $recipient ) ? $recipient : $admin;
+	}
+
+	private function format_choice( string $value ): string {
+		return $value ? ucwords( str_replace( '_', ' ', $value ) ) : '';
+	}
 }

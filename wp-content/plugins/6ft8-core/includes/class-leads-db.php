@@ -294,6 +294,61 @@ CREATE TABLE {$email_log} (
 		);
 	}
 
+	public static function get_attachment( int $attachment_id ): ?array {
+		global $wpdb;
+
+		$row = $wpdb->get_row(
+			$wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', self::attachments_table(), $attachment_id ),
+			ARRAY_A
+		);
+
+		return null === $row ? null : $row;
+	}
+
+	/**
+	 * Counts leads from the same hashed IP within the given lookback window,
+	 * for rate limiting (§11.4).
+	 */
+	public static function count_recent_leads_by_ip( string $ip_hash, int $minutes ): int {
+		global $wpdb;
+
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT(*) FROM %i WHERE ip_hash = %s AND created_at >= %s',
+				self::leads_table(),
+				$ip_hash,
+				// current_time( 'timestamp' ), not time(): created_at is stored
+				// via current_time( 'mysql' ) (site-local time), so the cutoff
+				// must be computed in the same local time or this never matches.
+				gmdate( 'Y-m-d H:i:s', current_time( 'timestamp' ) - ( $minutes * MINUTE_IN_SECONDS ) ) // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- intentional: current_time() is the correct call here, not a disguised time().
+			)
+		);
+	}
+
+	/**
+	 * Finds a duplicate submission: same email + same message within the
+	 * lookback window (§11.4 — 10 minutes).
+	 */
+	public static function find_duplicate_lead( string $email, string $message, int $minutes ): ?array {
+		global $wpdb;
+
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT * FROM %i WHERE email = %s AND message = %s AND created_at >= %s ORDER BY created_at DESC LIMIT 1',
+				self::leads_table(),
+				$email,
+				$message,
+				// current_time( 'timestamp' ), not time(): created_at is stored
+				// via current_time( 'mysql' ) (site-local time), so the cutoff
+				// must be computed in the same local time or this never matches.
+				gmdate( 'Y-m-d H:i:s', current_time( 'timestamp' ) - ( $minutes * MINUTE_IN_SECONDS ) ) // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- intentional: current_time() is the correct call here, not a disguised time().
+			),
+			ARRAY_A
+		);
+
+		return null === $row ? null : $row;
+	}
+
 	public static function insert_email_log( ?int $lead_id, string $recipient, string $template, string $status ): int|WP_Error {
 		global $wpdb;
 
@@ -314,5 +369,30 @@ CREATE TABLE {$email_log} (
 		}
 
 		return (int) $wpdb->insert_id;
+	}
+
+	public static function update_email_log_status( int $email_log_id, string $status, ?string $error_message = null ): bool {
+		global $wpdb;
+
+		$updated = $wpdb->update(
+			self::email_log_table(),
+			array(
+				'status'        => $status,
+				'error_message' => $error_message,
+				'sent_at'       => 'sent' === $status ? current_time( 'mysql' ) : null,
+			),
+			array( 'id' => $email_log_id )
+		);
+
+		return false !== $updated;
+	}
+
+	public static function get_failed_emails( int $limit = 20 ): array {
+		global $wpdb;
+
+		return $wpdb->get_results(
+			$wpdb->prepare( "SELECT * FROM %i WHERE status = 'failed' ORDER BY created_at ASC LIMIT %d", self::email_log_table(), $limit ),
+			ARRAY_A
+		);
 	}
 }

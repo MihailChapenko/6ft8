@@ -35,11 +35,11 @@ printf( esc_html__( 'Thank you for contacting %1$s. We received your request for
 <?php esc_html_e( 'Summary of your request:', '6ft8-core' ); ?>
 <?php
 /* translators: %s: service name */
-printf( esc_html__( 'Service: %s', '6ft8-core' ), esc_html( $service ) );
+printf( esc_html__( "Service: %s\n", '6ft8-core' ), esc_html( $service ) );
 /* translators: %s: city */
-printf( esc_html__( 'Location: %s', '6ft8-core' ), esc_html( $city ) );
+printf( esc_html__( "Location: %s\n", '6ft8-core' ), esc_html( $city ) );
 /* translators: %s: desired start timeframe */
-printf( esc_html__( 'Timeframe: %s', '6ft8-core' ), esc_html( $timeframe ) );
+printf( esc_html__( "Timeframe: %s\n", '6ft8-core' ), esc_html( $timeframe ) );
 ?>
 
 <?php

@@ -24,6 +24,7 @@ require_once CC_CORE_PATH . 'includes/class-taxonomies.php';
 require_once CC_CORE_PATH . 'includes/class-custom-fields.php';
 require_once CC_CORE_PATH . 'includes/class-leads-db.php';
 require_once CC_CORE_PATH . 'includes/class-activity-log.php';
+require_once CC_CORE_PATH . 'includes/class-uploads.php';
 require_once CC_CORE_PATH . 'includes/class-lead-handler.php';
 require_once CC_CORE_PATH . 'includes/class-lead-admin.php';
 require_once CC_CORE_PATH . 'includes/class-notifications.php';

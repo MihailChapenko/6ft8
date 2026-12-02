@@ -35,6 +35,7 @@ add_action(
 		wp_enqueue_style( '6ft8-theme-style', get_stylesheet_uri(), array(), CC_THEME_VERSION );
 		wp_enqueue_style( '6ft8-theme-components', get_theme_file_uri( 'assets/css/style.css' ), array( '6ft8-theme-style' ), CC_THEME_VERSION );
 		wp_enqueue_script( '6ft8-theme-nav', get_theme_file_uri( 'assets/js/nav.js' ), array(), CC_THEME_VERSION, true );
+		wp_enqueue_script( '6ft8-theme-forms', get_theme_file_uri( 'assets/js/forms.js' ), array(), CC_THEME_VERSION, true );
 	}
 );
 
@@ -46,7 +47,7 @@ add_action(
 			array( 'label' => __( '6ft8 Sections', '6ft8-theme' ) )
 		);
 
-		$patterns = array( 'hero', 'stats-bar', 'services-grid', 'why-choose-us', 'process-steps', 'faq-accordion', 'project-grid', 'service-area', 'latest-news', 'testimonial-slider', 'quote-cta' );
+		$patterns = array( 'hero', 'stats-bar', 'services-grid', 'why-choose-us', 'process-steps', 'faq-accordion', 'project-grid', 'service-area', 'latest-news', 'testimonial-slider', 'quote-cta', 'quote-form', 'contact-form' );
 
 		foreach ( $patterns as $pattern ) {
 			$file = get_theme_file_path( "patterns/{$pattern}.php" );

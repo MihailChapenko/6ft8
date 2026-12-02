@@ -504,3 +504,111 @@
 }
 
 .cc-footer__bottom a { color: var(--wp--preset--color--body-gray-light); text-decoration: none; }
+
+/* Forms (quote request, contact) */
+.cc-form-section {
+	padding: clamp(3rem, 6vw, 5rem) clamp(1.25rem, 4vw, 3rem);
+	max-width: 720px;
+	margin: 0 auto;
+}
+
+.cc-form { position: relative; display: grid; gap: 1.5rem; }
+
+.cc-form[hidden] { display: none; }
+
+.cc-field { display: grid; gap: 0.4rem; }
+
+.cc-field label,
+.cc-field__legend {
+	font-weight: 700;
+	font-size: 0.9rem;
+}
+
+.cc-field input[type="text"],
+.cc-field input[type="email"],
+.cc-field input[type="tel"],
+.cc-field select,
+.cc-field textarea {
+	font-family: inherit;
+	font-size: 1rem;
+	padding: 0.65rem 0.8rem;
+	border: 1px solid var(--wp--preset--color--border);
+	background: var(--wp--preset--color--white);
+}
+
+.cc-field input:focus,
+.cc-field select:focus,
+.cc-field textarea:focus {
+	outline: 2px solid var(--wp--preset--color--accent);
+	outline-offset: 1px;
+}
+
+.cc-field-row {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 1.5rem;
+}
+
+@media (max-width: 600px) {
+	.cc-field-row { grid-template-columns: 1fr; }
+}
+
+.cc-radio-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1.25rem;
+	font-weight: 400;
+	font-size: 0.95rem;
+}
+
+.cc-radio-row label { display: flex; align-items: center; gap: 0.4rem; font-weight: 400; }
+
+.cc-field--checkbox label {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.5rem;
+	font-weight: 400;
+	font-size: 0.9rem;
+}
+
+.cc-required { color: var(--wp--preset--color--accent); }
+
+.cc-field__error {
+	margin: 0;
+	color: var(--wp--preset--color--accent-dark);
+	font-size: 0.85rem;
+	min-height: 1em;
+}
+
+.cc-field.has-error input,
+.cc-field.has-error select,
+.cc-field.has-error textarea {
+	border-color: var(--wp--preset--color--accent-dark);
+}
+
+.cc-honeypot {
+	position: absolute;
+	left: -9999px;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
+
+.cc-form__banner {
+	margin: 0;
+	padding: 0.85rem 1rem;
+	background: var(--wp--preset--color--off-white);
+	border-left: 3px solid var(--wp--preset--color--accent);
+	font-size: 0.9rem;
+}
+
+.cc-form__banner--error {
+	border-left-color: var(--wp--preset--color--accent-dark);
+}
+
+.cc-form__success {
+	padding: 2rem;
+	background: var(--wp--preset--color--off-white);
+	border-left: 3px solid var(--wp--preset--color--accent);
+	font-size: 1.1rem;
+}

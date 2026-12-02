@@ -26,21 +26,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 <?php
 /* translators: %s: visitor's name */
-printf( esc_html__( 'Name: %s', '6ft8-core' ), esc_html( $name ) );
+printf( esc_html__( "Name: %s\n", '6ft8-core' ), esc_html( $name ) );
 /* translators: %s: phone number */
-printf( esc_html__( 'Phone: %s', '6ft8-core' ), esc_html( $phone ) );
+printf( esc_html__( "Phone: %s\n", '6ft8-core' ), esc_html( $phone ) );
 /* translators: %s: email address */
-printf( esc_html__( 'Email: %s', '6ft8-core' ), esc_html( $email ) );
+printf( esc_html__( "Email: %s\n", '6ft8-core' ), esc_html( $email ) );
 /* translators: %s: service name */
-printf( esc_html__( 'Service: %s', '6ft8-core' ), esc_html( $service ) );
+printf( esc_html__( "Service: %s\n", '6ft8-core' ), esc_html( $service ) );
 /* translators: %s: project location */
-printf( esc_html__( 'Location: %s', '6ft8-core' ), esc_html( $location ) );
+printf( esc_html__( "Location: %s\n", '6ft8-core' ), esc_html( $location ) );
 /* translators: %s: budget range */
-printf( esc_html__( 'Budget: %s', '6ft8-core' ), esc_html( $budget ) );
+printf( esc_html__( "Budget: %s\n", '6ft8-core' ), esc_html( $budget ) );
 /* translators: %s: start timeframe */
-printf( esc_html__( 'Start: %s', '6ft8-core' ), esc_html( $timeframe ) );
+printf( esc_html__( "Start: %s\n", '6ft8-core' ), esc_html( $timeframe ) );
 /* translators: %s: referral source */
-printf( esc_html__( 'Source: %s', '6ft8-core' ), esc_html( $source ) );
+printf( esc_html__( "Source: %s\n", '6ft8-core' ), esc_html( $source ) );
 ?>
 
 <?php esc_html_e( 'Description:', '6ft8-core' ); ?>
@@ -48,7 +48,7 @@ printf( esc_html__( 'Source: %s', '6ft8-core' ), esc_html( $source ) );
 
 <?php
 /* translators: %d: number of attached files */
-printf( esc_html__( 'Attachments: %d files', '6ft8-core' ), (int) $attachment_count );
+printf( esc_html__( "Attachments: %d files\n", '6ft8-core' ), (int) $attachment_count );
 ?>
 
 <?php

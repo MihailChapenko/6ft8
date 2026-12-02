@@ -75,9 +75,36 @@ class CC_Lead_Admin {
 		return new WP_Error( 'cc_not_implemented', __( 'Not implemented yet.', '6ft8-core' ), array( 'status' => 501 ) );
 	}
 
-	/** TODO (Phase 3): GET /wp-json/cc/v1/admin/attachments/{id} — authenticated download. */
-	public function get_attachment( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		return new WP_Error( 'cc_not_implemented', __( 'Not implemented yet.', '6ft8-core' ), array( 'status' => 501 ) );
+	/**
+	 * GET /wp-json/cc/v1/admin/attachments/{id} — authenticated download.
+	 * Streams the file directly and exits rather than returning a normal
+	 * JSON REST response, since this serves binary file content.
+	 */
+	public function get_attachment( WP_REST_Request $request ): ?WP_Error {
+		$attachment = CC_Leads_DB::get_attachment( (int) $request->get_param( 'id' ) );
+
+		if ( ! $attachment ) {
+			return new WP_Error( 'cc_attachment_not_found', __( 'Attachment not found.', '6ft8-core' ), array( 'status' => 404 ) );
+		}
+
+		$upload_dir = wp_upload_dir();
+		$path       = trailingslashit( $upload_dir['basedir'] ) . $attachment['stored_path'];
+		$real_base  = realpath( trailingslashit( $upload_dir['basedir'] ) . 'cc-private' );
+		$real_path  = realpath( $path );
+
+		if ( ! $real_path || ! $real_base || 0 !== strpos( $real_path, $real_base ) ) {
+			return new WP_Error( 'cc_attachment_not_found', __( 'Attachment not found.', '6ft8-core' ), array( 'status' => 404 ) );
+		}
+
+		header( 'Content-Type: ' . $attachment['mime_type'] );
+		header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( $attachment['original_name'] ) . '"' );
+		header( 'Content-Length: ' . filesize( $real_path ) );
+
+		// Streaming a validated local file path directly avoids loading the
+		// whole attachment into memory; WP_Filesystem has no streaming
+		// equivalent, and there's no "output" here needing escaping.
+		readfile( $real_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile, WordPress.Security.EscapeOutput.OutputNotEscaped
+		exit;
 	}
 
 	/**
