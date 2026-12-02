@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<ruleset name="6ft8">
+    <description>WordPress Coding Standards for the 6ft8-core plugin and 6ft8-theme theme (§8).</description>
+
+    <file>wp-content/plugins/6ft8-core</file>
+    <file>wp-content/themes/6ft8-theme</file>
+
+    <arg name="extensions" value="php"/>
+    <arg value="sp"/>
+
+    <rule ref="WordPress">
+        <exclude name="WordPress.Files.FileName"/>
+        <!-- Full @since/@param/@return docblocks on every method/property is
+             more overhead than value at this skeleton stage; re-enable later
+             if the team wants it enforced. -->
+        <exclude name="Squiz.Commenting"/>
+        <!-- Stub methods intentionally keep the final method signature
+             (e.g. REST callbacks taking WP_REST_Request) before the body
+             that uses the parameter is implemented. -->
+        <exclude name="Generic.CodeAnalysis.UnusedFunctionParameter"/>
+        <!-- edit_cc_leads is a real custom capability added in 6ft8-core.php,
+             not a typo — the sniff just doesn't know about it. -->
+        <exclude name="WordPress.WP.Capabilities.Unknown"/>
+    </rule>
+
+    <!-- CC_Leads_DB, CC_Activity_Log and uninstall.php ARE the custom-table
+         data layer; direct $wpdb queries against wp_cc_* tables are the
+         intended design, not an accident that should route through a cache
+         layer. -->
+    <rule ref="WordPress.DB.DirectDatabaseQuery">
+        <exclude-pattern>*/includes/class-leads-db\.php</exclude-pattern>
+        <exclude-pattern>*/includes/class-activity-log\.php</exclude-pattern>
+        <exclude-pattern>*/uninstall\.php</exclude-pattern>
+    </rule>
+
+    <config name="minimum_supported_wp_version" value="6.4"/>
+    <config name="testVersion" value="8.2-"/>
+</ruleset>
