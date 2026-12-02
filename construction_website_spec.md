@@ -1,4 +1,4 @@
-# [CompanyName] Construction Website - Final Project Specification and Execution Plan
+# [6ft8] Construction Website - Final Project Specification and Execution Plan
 
 **Version:** 1.0
 **Date:** 2026-12-02
@@ -11,7 +11,7 @@
 
 ## 1. Project Overview
 
-[CompanyName] Construction needs a professional, fast, search-friendly website that presents its services and past
+[6ft8] Construction needs a professional, fast, search-friendly website that presents its services and past
 projects, builds trust, and turns visitors into qualified quote requests.
 
 The site is a lead-generation and credibility website. Visitors browse services and completed projects, read
@@ -34,7 +34,7 @@ The website should:
 4. Store every lead in MySQL and notify staff by email immediately.
 5. Send visitors an automatic confirmation email.
 6. Build trust with testimonials, certifications, licences, insurance and team pages.
-7. Rank for local search ("[service] in [city]") through technical and on-page SEO.
+7. Rank for local search ("[Renovation] in [Calgary]") through technical and on-page SEO.
 8. Load fast and work well on mobile (most visitors will be on phones).
 9. Let non-technical staff update content, projects, testimonials and job postings.
 10. Let staff track lead status (new, contacted, quoted, won, lost) in the dashboard.
@@ -335,6 +335,9 @@ Accessibility Statement
 Sitemap (HTML)
 ```
 
+Not shown above (built, but intentionally excluded from navigation): 404 and Search Results pages — both
+`noindex`, see §20.2.
+
 ### 9.2 Home
 
 Sections, in order:
@@ -451,8 +454,9 @@ Thank you, [Name]. We received your request and will contact you within [1 busin
 5. Spam checks run (honeypot, rate limit, token verification, keyword filter).
 6. Lead is saved to `wp_cc_leads` with status `new`.
 7. Attachments are stored in a protected folder and linked to the lead.
-8. Staff notification email is queued and sent to the routing recipients.
-9. Auto-reply confirmation email is sent to the visitor.
+8. Staff notification email is sent immediately (synchronous first attempt on submit, not queued for the next
+   cron tick). If that attempt fails, it is queued for the `cc_retry_failed_emails` task (see §18.3).
+9. Auto-reply confirmation email is sent the same way (immediate attempt, queued retry on failure).
 10. Visitor sees the thank-you page (tracked as a conversion event).
 11. Staff opens the lead in WordPress admin and updates status.
 
@@ -645,7 +649,9 @@ Features:
 - List table with columns: date, name, type, service, city, status, priority, assignee.
 - Filters: status, type, service, date range, assignee, source.
 - Search by name, email, phone, message text.
-- Bulk actions: change status, assign, mark as spam, delete, export CSV.
+- Bulk actions: change status, assign, mark as spam, delete (soft-delete — sets `status` to `archived`, see §15;
+  rows are never hard-deleted outside the retention jobs in §18, so `wp_cc_lead_notes` and `wp_cc_event_log`
+  references stay valid), export CSV.
 - Detail view: all submitted fields, attachments (authenticated download), notes timeline, status history.
 - Quick actions: reply by email, call (tel link), add note.
 - Dashboard widget: new leads this week, conversion counts by status.
@@ -675,6 +681,10 @@ Features:
 | Editor | Publish content; view and edit leads |
 | Sales (custom role) | View and edit assigned leads only; no content or plugin access |
 | Author / Contributor | Draft posts and projects for review |
+
+The "assigned leads only" restriction for Sales is row-level, not a WordPress capability — `edit_cc_leads` grants
+access to the leads feature in general, but both the leads list table and the REST endpoints in §16.2 additionally
+filter/restrict queries to `assigned_to = current_user_id` when the requesting user holds only the Sales role.
 
 ---
 
@@ -710,7 +720,8 @@ Project:
 completion_year      number
 project_size         text (e.g. "2,400 sq ft")
 duration             text (e.g. "6 months")
-budget_range         select (optional, hidden by default)
+project_budget_range select (optional, hidden by default) -- distinct from the lead's budget_range (§14.4);
+                                                            -- this one is the project's actual historical budget
 challenge            wysiwyg
 solution             wysiwyg
 result               wysiwyg
@@ -809,7 +820,7 @@ CREATE TABLE wp_cc_lead_notes (
   created_at  DATETIME NOT NULL,
   PRIMARY KEY (id),
   KEY idx_lead (lead_id)
-) DEFAULT CHARSET=utf8mb4;
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 ```
 
 ### 14.6 Table: wp_cc_lead_attachments
@@ -825,7 +836,7 @@ CREATE TABLE wp_cc_lead_attachments (
   created_at    DATETIME NOT NULL,
   PRIMARY KEY (id),
   KEY idx_lead (lead_id)
-) DEFAULT CHARSET=utf8mb4;
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 ```
 
 ### 14.7 Table: wp_cc_event_log
@@ -844,7 +855,7 @@ CREATE TABLE wp_cc_event_log (
   PRIMARY KEY (id),
   KEY idx_entity (entity_type, entity_id),
   KEY idx_created (created_at)
-) DEFAULT CHARSET=utf8mb4;
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 ```
 
 ### 14.8 Table: wp_cc_email_log
@@ -862,7 +873,7 @@ CREATE TABLE wp_cc_email_log (
   PRIMARY KEY (id),
   KEY idx_lead (lead_id),
   KEY idx_status (status)
-) DEFAULT CHARSET=utf8mb4;
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 ```
 
 ---
@@ -872,7 +883,7 @@ CREATE TABLE wp_cc_email_log (
 ```text
 lead_type:       quote | contact | job_application
 lead_status:     new | contacted | site_visit | quoted | won | lost | spam | archived
-lead_priority:   high | normal | low
+lead_priority:   high | normal          -- see §11.2; no rule currently produces "low"
 contact_method:  phone | email | text
 project_type:    residential | commercial | industrial
 budget_range:    under_25k | 25k_100k | 100k_500k | over_500k | not_sure
@@ -911,7 +922,10 @@ GET   /wp-json/cc/v1/admin/leads/export              (CSV)
 GET   /wp-json/cc/v1/admin/attachments/{id}          (authenticated download)
 ```
 
-All admin endpoints check capabilities (`edit_cc_leads`) and use WordPress nonces / cookie authentication.
+All admin endpoints check capabilities (`edit_cc_leads`) and use WordPress nonces / cookie authentication. For
+users holding only the Sales role (§13.5), the lead endpoints additionally restrict reads/writes to leads where
+`assigned_to` matches the authenticated user — this row-level scoping is application logic, not a separate
+capability.
 
 ---
 
@@ -992,6 +1006,10 @@ cc_weekly_leads_summary
 
 Use Action Scheduler (or WP-Cron with a real server cron hitting `wp-cron.php` every 5 minutes; disable
 page-load-triggered cron).
+
+`cc_send_staff_notification` and `cc_send_client_confirmation` are dispatched synchronously on form submit and
+do not wait for this cron tick (required to meet the 1-minute notification target in §25.5); the schedule below
+covers retries and other periodic/background tasks only.
 
 Recommended server cron:
 
@@ -1247,6 +1265,8 @@ Deliverables:
 - [ ] Set up local environment (Docker or LocalWP).
 - [ ] Add `.gitignore`, `.editorconfig`, README.
 - [ ] Add PHPCS with WordPress Coding Standards.
+- [ ] Add PHPUnit (with `wp-phpunit`/Brain Monkey) for unit tests on the leads DB layer, lead validation,
+  routing/priority logic and scheduled retention jobs.
 - [ ] Add Composer for dev tooling.
 - [ ] Add Node build tooling if using SCSS/JS bundling.
 - [ ] Define deployment method (Git pull, CI/CD or host tooling).
@@ -1377,6 +1397,8 @@ Deliverables:
 
 ### 23.13 Testing
 
+- [ ] Automated unit tests for lead validation, routing, priority scoring and retention jobs (run in CI before
+  each deploy).
 - [ ] Form tests: valid, invalid, spam, oversized file, wrong file type.
 - [ ] Email deliverability tests (Gmail, Outlook, spam folder check).
 - [ ] Lead admin tests: filters, status changes, notes, export.
