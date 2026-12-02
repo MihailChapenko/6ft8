@@ -1,0 +1,47 @@
+<?php
+/**
+ * 4-step process (§9.2 section 7). Not in the §8 pattern file list but
+ * required by the Home page spec, so added here.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+return array(
+	'title'      => __( 'Process Steps', '6ft8-theme' ),
+	'categories' => array( '6ft8' ),
+	'content'    => '<!-- wp:html -->
+<div style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);max-width:1280px;margin:0 auto;">
+	<span class="cc-eyebrow">How It Works</span>
+	<h2 style="font-size:clamp(1.75rem,4vw,2.5rem);margin:0;">A Straightforward Process</h2>
+
+	<div class="cc-process">
+		<div class="cc-process__step">
+			<span class="cc-process__index">01</span>
+			<span class="cc-process__icon">' . cc_theme_icon( 'headset' ) . '</span>
+			<h3>Consultation</h3>
+			<p>We walk the site or review your plans and talk through scope, budget range and timeline.</p>
+		</div>
+		<div class="cc-process__step">
+			<span class="cc-process__index">02</span>
+			<span class="cc-process__icon">' . cc_theme_icon( 'document' ) . '</span>
+			<h3>Detailed Proposal</h3>
+			<p>You get a written quote with scope, materials and schedule &mdash; no surprise line items.</p>
+		</div>
+		<div class="cc-process__step">
+			<span class="cc-process__index">03</span>
+			<span class="cc-process__icon">' . cc_theme_icon( 'gear' ) . '</span>
+			<h3>Build</h3>
+			<p>Our crew manages the work with regular updates so you always know what stage you are at.</p>
+		</div>
+		<div class="cc-process__step">
+			<span class="cc-process__index">04</span>
+			<span class="cc-process__icon">' . cc_theme_icon( 'search' ) . '</span>
+			<h3>Final Inspection</h3>
+			<p>A walkthrough before handover confirms everything meets code and your expectations.</p>
+		</div>
+	</div>
+</div>
+<!-- /wp:html -->',
+);

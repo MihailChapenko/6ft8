@@ -1,0 +1,61 @@
+<?php
+/**
+ * Theme setup for 6ft8-theme.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+define( 'CC_THEME_VERSION', wp_get_theme()->get( 'Version' ) );
+
+require get_theme_file_path( 'inc/dynamic-blocks.php' );
+
+add_action(
+	'after_setup_theme',
+	function () {
+		add_theme_support( 'wp-block-styles' );
+		add_theme_support( 'responsive-embeds' );
+		add_theme_support( 'editor-styles' );
+		add_theme_support( 'post-thumbnails' );
+		add_theme_support( 'automatic-feed-links' );
+
+		register_nav_menus(
+			array(
+				'primary' => __( 'Primary Navigation', '6ft8-theme' ),
+				'footer'  => __( 'Footer Navigation', '6ft8-theme' ),
+			)
+		);
+	}
+);
+
+add_action(
+	'wp_enqueue_scripts',
+	function () {
+		wp_enqueue_style( '6ft8-theme-style', get_stylesheet_uri(), array(), CC_THEME_VERSION );
+		wp_enqueue_style( '6ft8-theme-components', get_theme_file_uri( 'assets/css/style.css' ), array( '6ft8-theme-style' ), CC_THEME_VERSION );
+		wp_enqueue_script( '6ft8-theme-nav', get_theme_file_uri( 'assets/js/nav.js' ), array(), CC_THEME_VERSION, true );
+	}
+);
+
+add_action(
+	'init',
+	function () {
+		register_block_pattern_category(
+			'6ft8',
+			array( 'label' => __( '6ft8 Sections', '6ft8-theme' ) )
+		);
+
+		$patterns = array( 'hero', 'stats-bar', 'services-grid', 'why-choose-us', 'process-steps', 'faq-accordion', 'project-grid', 'service-area', 'latest-news', 'testimonial-slider', 'quote-cta' );
+
+		foreach ( $patterns as $pattern ) {
+			$file = get_theme_file_path( "patterns/{$pattern}.php" );
+			if ( file_exists( $file ) ) {
+				register_block_pattern(
+					"6ft8-theme/{$pattern}",
+					require $file
+				);
+			}
+		}
+	}
+);
