@@ -191,13 +191,12 @@ CREATE TABLE {$email_log} (
 	}
 
 	/**
-	 * Lists leads with optional filtering and pagination.
+	 * Builds the WHERE fragments + params shared by list_leads()/count_leads().
 	 *
-	 * @param array $args Optional keys: status, lead_type, assigned_to, per_page, paged.
+	 * @param array $args Optional keys: status, lead_type, assigned_to, search.
+	 * @return array{0: array<string>, 1: array<mixed>}
 	 */
-	public static function list_leads( array $args = array() ): array {
-		global $wpdb;
-
+	private static function build_lead_filters( array $args ): array {
 		$where  = array( '1=1' );
 		$params = array();
 
@@ -216,15 +215,43 @@ CREATE TABLE {$email_log} (
 			$params[] = (int) $args['assigned_to'];
 		}
 
+		if ( ! empty( $args['search'] ) ) {
+			global $wpdb;
+			$like     = '%' . $wpdb->esc_like( $args['search'] ) . '%';
+			$where[]  = '(full_name LIKE %s OR email LIKE %s OR phone LIKE %s OR message LIKE %s)';
+			$params[] = $like;
+			$params[] = $like;
+			$params[] = $like;
+			$params[] = $like;
+		}
+
+		return array( $where, $params );
+	}
+
+	/**
+	 * Lists leads with optional filtering, sorting and pagination.
+	 *
+	 * @param array $args Optional keys: status, lead_type, assigned_to, search,
+	 *                     orderby (created_at|status|priority), order (ASC|DESC),
+	 *                     per_page, paged.
+	 */
+	public static function list_leads( array $args = array() ): array {
+		global $wpdb;
+
+		list( $where, $params ) = self::build_lead_filters( $args );
+
+		$orderby_column = in_array( $args['orderby'] ?? '', array( 'created_at', 'status', 'priority' ), true ) ? $args['orderby'] : 'created_at';
+		$order          = 'ASC' === strtoupper( $args['order'] ?? '' ) ? 'ASC' : 'DESC';
+
 		$per_page = isset( $args['per_page'] ) ? max( 1, (int) $args['per_page'] ) : 20;
 		$paged    = isset( $args['paged'] ) ? max( 1, (int) $args['paged'] ) : 1;
 		$offset   = ( $paged - 1 ) * $per_page;
 
-		// $where only ever contains the literal column=%s/%d fragments added
-		// above — never user input — so the only dynamic values reaching
-		// prepare() are the %i/%s/%d placeholders in $params.
+		// $where/$orderby_column/$order are never user input directly — see
+		// build_lead_filters() and the in_array()/strtoupper() checks above —
+		// so the only dynamic values reaching prepare() are %i/%s/%d params.
 		$sql = 'SELECT * FROM %i WHERE ' . implode( ' AND ', $where )
-			. ' ORDER BY created_at DESC LIMIT %d OFFSET %d';
+			. " ORDER BY {$orderby_column} {$order} LIMIT %d OFFSET %d";
 
 		array_unshift( $params, self::leads_table() );
 		$params[] = $per_page;
@@ -232,6 +259,42 @@ CREATE TABLE {$email_log} (
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- see comment above; $sql has no concatenated user input.
 		return $wpdb->get_results( $wpdb->prepare( $sql, $params ), ARRAY_A );
+	}
+
+	/**
+	 * Counts leads matching the same filters as list_leads(), for pagination.
+	 *
+	 * @param array $args Optional keys: status, lead_type, assigned_to, search.
+	 */
+	public static function count_leads( array $args = array() ): int {
+		global $wpdb;
+
+		list( $where, $params ) = self::build_lead_filters( $args );
+
+		$sql = 'SELECT COUNT(*) FROM %i WHERE ' . implode( ' AND ', $where );
+		array_unshift( $params, self::leads_table() );
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- see list_leads() above; $where has no concatenated user input.
+		return (int) $wpdb->get_var( $wpdb->prepare( $sql, $params ) );
+	}
+
+	/**
+	 * Counts leads created within the last $seconds, optionally scoped to one
+	 * assignee — used by the dashboard widget's "new this week" figure.
+	 */
+	public static function count_created_since( int $seconds, ?int $assigned_to = null ): int {
+		global $wpdb;
+
+		// current_time( 'timestamp' ), not time(): created_at is stored via
+		// current_time( 'mysql' ) (site-local time), so the cutoff must be
+		// computed the same way or this never matches — see list_leads().
+		$since = gmdate( 'Y-m-d H:i:s', current_time( 'timestamp' ) - $seconds ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- intentional, not a disguised time().
+
+		if ( $assigned_to ) {
+			return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE created_at >= %s AND assigned_to = %d', self::leads_table(), $since, $assigned_to ) );
+		}
+
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE created_at >= %s', self::leads_table(), $since ) );
 	}
 
 	public static function insert_note( int $lead_id, int $user_id, string $note ): int|WP_Error {
