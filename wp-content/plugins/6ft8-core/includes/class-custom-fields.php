@@ -1,16 +1,19 @@
 <?php
 /**
- * Custom fields for the service, project and job_posting CPTs (§14.3). Not
- * in the original §8 file list, but §23.5 ("Register custom fields") needs a
- * home and the ACF/Meta Box plugin choice (§6.3) hasn't been made yet, so
- * this registers plain post meta plus a minimal classic meta box —
- * functional, not the polished repeater UI ACF would give; swap out once
- * that plugin decision is made.
+ * Custom fields for the service, project, testimonial, team_member and
+ * job_posting CPTs (§14.3). Not in the original §8 file list, but §23.5
+ * ("Register custom fields") needs a home and the ACF/Meta Box plugin
+ * choice (§6.3) hasn't been made yet, so this registers plain post meta
+ * plus a minimal classic meta box — functional, not the polished repeater
+ * UI ACF would give; swap out once that plugin decision is made.
  *
  * Gallery and before_after_pairs (§14.3) are implemented via a small
  * wp.media()-based picker — see assets/admin/project-media.js. The service
  * "icon" field is still skipped (lower priority, same picker pattern would
- * apply if needed later).
+ * apply if needed later). testimonial/team_member "photo" uses the
+ * featured image (both CPTs already `support('thumbnail')`) rather than a
+ * separate meta field — §14.3 lists "photo (image)" for both, which the
+ * featured image satisfies without a redundant field.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -34,6 +37,8 @@ class CC_Custom_Fields {
 		add_action( 'save_post_service', array( $this, 'save_service_meta' ) );
 		add_action( 'save_post_project', array( $this, 'save_project_meta' ) );
 		add_action( 'save_post_job_posting', array( $this, 'save_job_posting_meta' ) );
+		add_action( 'save_post_testimonial', array( $this, 'save_testimonial_meta' ) );
+		add_action( 'save_post_team_member', array( $this, 'save_team_member_meta' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_media_picker' ) );
 	}
 
@@ -239,6 +244,77 @@ class CC_Custom_Fields {
 				'auth_callback' => array( __CLASS__, 'can_edit' ),
 			)
 		);
+
+		register_post_meta(
+			'testimonial',
+			'cc_client_role_project',
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => 'sanitize_text_field',
+				'auth_callback'     => array( __CLASS__, 'can_edit' ),
+			)
+		);
+
+		register_post_meta(
+			'testimonial',
+			'cc_rating',
+			array(
+				'type'              => 'integer',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => 'absint',
+				'auth_callback'     => array( __CLASS__, 'can_edit' ),
+			)
+		);
+
+		register_post_meta(
+			'testimonial',
+			'cc_permission_granted',
+			array(
+				'type'          => 'boolean',
+				'single'        => true,
+				'show_in_rest'  => true,
+				'auth_callback' => array( __CLASS__, 'can_edit' ),
+			)
+		);
+
+		register_post_meta(
+			'team_member',
+			'cc_role_title',
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => 'sanitize_text_field',
+				'auth_callback'     => array( __CLASS__, 'can_edit' ),
+			)
+		);
+
+		register_post_meta(
+			'team_member',
+			'cc_bio',
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => 'sanitize_textarea_field',
+				'auth_callback'     => array( __CLASS__, 'can_edit' ),
+			)
+		);
+
+		register_post_meta(
+			'team_member',
+			'cc_display_order',
+			array(
+				'type'              => 'integer',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => 'absint',
+				'auth_callback'     => array( __CLASS__, 'can_edit' ),
+			)
+		);
 	}
 
 	public static function can_edit(): bool {
@@ -249,6 +325,8 @@ class CC_Custom_Fields {
 		add_meta_box( 'cc_service_fields', __( '6ft8: Service Details', '6ft8-core' ), array( $this, 'render_service_meta_box' ), 'service', 'normal', 'high' );
 		add_meta_box( 'cc_project_fields', __( '6ft8: Project Details', '6ft8-core' ), array( $this, 'render_project_meta_box' ), 'project', 'normal', 'high' );
 		add_meta_box( 'cc_job_posting_fields', __( '6ft8: Job Posting Details', '6ft8-core' ), array( $this, 'render_job_posting_meta_box' ), 'job_posting', 'normal', 'high' );
+		add_meta_box( 'cc_testimonial_fields', __( '6ft8: Testimonial Details', '6ft8-core' ), array( $this, 'render_testimonial_meta_box' ), 'testimonial', 'normal', 'high' );
+		add_meta_box( 'cc_team_member_fields', __( '6ft8: Team Member Details', '6ft8-core' ), array( $this, 'render_team_member_meta_box' ), 'team_member', 'normal', 'high' );
 	}
 
 	public function render_service_meta_box( WP_Post $post ): void {
@@ -556,6 +634,94 @@ class CC_Custom_Fields {
 		}
 
 		update_post_meta( $post_id, 'cc_is_active', ! empty( $_POST['cc_is_active'] ) );
+	}
+
+	public function render_testimonial_meta_box( WP_Post $post ): void {
+		wp_nonce_field( 'cc_save_testimonial_meta', 'cc_testimonial_meta_nonce' );
+
+		$role_project       = get_post_meta( $post->ID, 'cc_client_role_project', true );
+		$rating             = get_post_meta( $post->ID, 'cc_rating', true );
+		$permission_granted = get_post_meta( $post->ID, 'cc_permission_granted', true );
+		?>
+		<p>
+			<label for="cc_client_role_project"><strong><?php esc_html_e( 'Client role / project', '6ft8-core' ); ?></strong></label>
+			<input type="text" id="cc_client_role_project" name="cc_client_role_project" value="<?php echo esc_attr( $role_project ); ?>" placeholder="<?php esc_attr_e( 'Homeowner, Riverside Kitchen Remodel', '6ft8-core' ); ?>" style="width:100%;" />
+		</p>
+		<p>
+			<label for="cc_rating"><strong><?php esc_html_e( 'Rating (1-5)', '6ft8-core' ); ?></strong></label>
+			<input type="number" id="cc_rating" name="cc_rating" value="<?php echo esc_attr( $rating ); ?>" min="1" max="5" style="width:6rem;" />
+		</p>
+		<p>
+			<label><input type="checkbox" name="cc_permission_granted" value="1" <?php checked( $permission_granted, true ); ?> /> <strong><?php esc_html_e( 'Written permission to publish this name/photo has been obtained (§11.5)', '6ft8-core' ); ?></strong></label>
+			<br /><span class="description"><?php esc_html_e( 'Unchecked testimonials are never shown publicly, regardless of status.', '6ft8-core' ); ?></span>
+		</p>
+		<p class="description"><?php esc_html_e( 'The client\'s name is the post title; the quote is the main content editor; the photo is the featured image.', '6ft8-core' ); ?></p>
+		<?php
+	}
+
+	public function save_testimonial_meta( int $post_id ): void {
+		if ( ! isset( $_POST['cc_testimonial_meta_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['cc_testimonial_meta_nonce'] ) ), 'cc_save_testimonial_meta' ) ) {
+			return;
+		}
+
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+
+		if ( isset( $_POST['cc_client_role_project'] ) ) {
+			update_post_meta( $post_id, 'cc_client_role_project', sanitize_text_field( wp_unslash( $_POST['cc_client_role_project'] ) ) );
+		}
+
+		if ( isset( $_POST['cc_rating'] ) ) {
+			update_post_meta( $post_id, 'cc_rating', min( 5, absint( $_POST['cc_rating'] ) ) );
+		}
+
+		update_post_meta( $post_id, 'cc_permission_granted', ! empty( $_POST['cc_permission_granted'] ) );
+	}
+
+	public function render_team_member_meta_box( WP_Post $post ): void {
+		wp_nonce_field( 'cc_save_team_member_meta', 'cc_team_member_meta_nonce' );
+
+		$role_title    = get_post_meta( $post->ID, 'cc_role_title', true );
+		$bio           = get_post_meta( $post->ID, 'cc_bio', true );
+		$display_order = get_post_meta( $post->ID, 'cc_display_order', true );
+		?>
+		<p>
+			<label for="cc_role_title"><strong><?php esc_html_e( 'Role / title', '6ft8-core' ); ?></strong></label>
+			<input type="text" id="cc_role_title" name="cc_role_title" value="<?php echo esc_attr( $role_title ); ?>" placeholder="<?php esc_attr_e( 'Site Supervisor', '6ft8-core' ); ?>" style="width:100%;" />
+		</p>
+		<p>
+			<label for="cc_bio"><strong><?php esc_html_e( 'Short bio', '6ft8-core' ); ?></strong></label><br />
+			<textarea id="cc_bio" name="cc_bio" rows="3" style="width:100%;"><?php echo esc_textarea( $bio ); ?></textarea>
+		</p>
+		<p>
+			<label for="cc_display_order"><strong><?php esc_html_e( 'Display order (lower shows first)', '6ft8-core' ); ?></strong></label>
+			<input type="number" id="cc_display_order" name="cc_display_order" value="<?php echo esc_attr( $display_order ); ?>" min="0" style="width:6rem;" />
+		</p>
+		<p class="description"><?php esc_html_e( 'The member\'s name is the post title; the photo is the featured image.', '6ft8-core' ); ?></p>
+		<?php
+	}
+
+	public function save_team_member_meta( int $post_id ): void {
+		if ( ! isset( $_POST['cc_team_member_meta_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['cc_team_member_meta_nonce'] ) ), 'cc_save_team_member_meta' ) ) {
+			return;
+		}
+
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+
+		if ( isset( $_POST['cc_role_title'] ) ) {
+			update_post_meta( $post_id, 'cc_role_title', sanitize_text_field( wp_unslash( $_POST['cc_role_title'] ) ) );
+		}
+
+		if ( isset( $_POST['cc_bio'] ) ) {
+			update_post_meta( $post_id, 'cc_bio', sanitize_textarea_field( wp_unslash( $_POST['cc_bio'] ) ) );
+		}
+
+		if ( isset( $_POST['cc_display_order'] ) ) {
+			update_post_meta( $post_id, 'cc_display_order', absint( $_POST['cc_display_order'] ) );
+		}
 	}
 
 	private static function parse_faq_text( string $text ): array {

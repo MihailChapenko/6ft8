@@ -8,7 +8,9 @@ staff, and managed from the WordPress dashboard.
 lead capture (Quote Request, Contact, and Job Application forms), and the admin leads UI. Phase 2
 (theme/templates) is now essentially complete: all required templates including a Careers page and job detail
 template, a real gallery lightbox, a before/after slider, and a real inline Google Maps embed. Phase 5 (content
-population) hasn't started. The single source of truth for product behaviour is the spec:
+population and SEO) is underway: services/projects/testimonials/team have real (sample/demo) content, Rank Math
+is installed and configured with real business data, and several legal/info pages were added — see `CLAUDE.md`
+for exactly what's real vs. still a placeholder. The single source of truth for product behaviour is the spec:
 [`construction_website_spec.md`](construction_website_spec.md).
 
 ## Prerequisites
@@ -60,6 +62,16 @@ The following tools must be installed on your machine before getting started:
    docker compose run --rm wpcli wp rewrite structure '/%postname%/' --hard
    docker compose run --rm wpcli wp plugin activate 6ft8-core
    docker compose run --rm wpcli wp theme activate 6ft8-theme
+   ```
+
+   Install and activate the SEO plugin (not part of this repo — see `.gitignore` — so every fresh clone needs
+   this once). **Installing via WP-CLI skips Rank Math's setup wizard, which is also where it normally sets the
+   option that turns its frontend output on at all** — without the second command below, titles, meta
+   description, Open Graph tags and JSON-LD schema silently never render, with no error anywhere:
+
+   ```bash
+   docker compose run --rm wpcli wp plugin install seo-by-rank-math --activate
+   docker compose run --rm wpcli wp option add rank_math_registration_skip true
    ```
 
 5. Visit the site:

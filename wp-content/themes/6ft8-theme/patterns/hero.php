@@ -22,7 +22,7 @@ return array(
 		</div>
 		<div class="cc-hero__meta">
 			Residential &amp; Commercial Construction<br />
-			Serving [Service Area] &middot; Licensed &amp; Insured
+			Serving Calgary and Area &middot; Licensed &amp; Insured
 		</div>
 	</div>
 	<div class="cc-hero__visual" role="img" aria-label="6ft8 Construction project site"></div>

@@ -4,11 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Status
 
-As of 2026-12-02, **Phases 0, 1, 3 and 4 are done** (local environment, the `6ft8-core` plugin foundation, lead
-capture including job applications, and the admin leads UI), and **Phase 2 (theme/templates) is now essentially
-complete**, including a real gallery lightbox, a before/after comparison slider, a Careers page/job-posting
-detail template, and a real inline Google Maps embed (a Maps API key is now configured — see below). **Phase 5
-(content population) hasn't started**. The authoritative product/design source is
+As of 2026-12-03, **Phases 0, 1, 3 and 4 are done**, **Phase 2 (theme/templates) is essentially complete**, and
+**Phase 5 (content population and SEO) is underway** — see the Phase 5 section below for exactly what's real
+vs. still a placeholder. The authoritative product/design source is
 [`construction_website_spec.md`](construction_website_spec.md). All further implementation follows the
 structure and phased plan (§22–§24) laid out there.
 
@@ -118,9 +116,80 @@ licence number has been supplied yet, so `[licence-number]` placeholders in `par
 PHP-doesn't-run gotcha below), so they carry the same values hardcoded. `parts/header.html` also now has a
 click-to-call phone number, which §9.2.1 calls for but was previously missing entirely.
 
-The **next implementation step** is Phase 5 — content population and SEO (§23.7–§23.9): real copy, projects,
-testimonials, team/certifications, privacy/terms content, starter blog posts, an SEO plugin + schema/sitemap,
-and GA4/conversion tracking. All code-level work through Phase 4 is now done, including every scheduled task.
+**Phase 5 — Content Population and SEO (underway):**
+
+- **Testimonial and team_member custom fields (new) — a real Phase 1 gap, found and fixed while populating
+  content.** §14.3 defines `client_role_project`/`rating`/`permission_granted` for testimonials and
+  `role_title`/`bio`/`display_order` for team members, but `class-custom-fields.php` never actually registered
+  them — both CPTs were relying on just the post title and content, and every testimonial display in the theme
+  (`cc_render_testimonial()`, the single-service related-testimonials block, the single-project client
+  testimonial) duplicated the same bare title+content markup with no rating or role line. Fixed: both CPTs now
+  have real meta + a classic meta box, and all four testimonial-rendering call sites share one helper,
+  `cc_render_testimonial_card()` (`inc/dynamic-blocks.php`). `photo` for both CPTs uses the featured image, not
+  a separate field — they already `support('thumbnail')`.
+- **Every testimonial display is gated on `cc_permission_granted = true`** (§11.5 — names/photos published only
+  with written permission), via a shared `cc_permission_granted_meta_query()` helper for listings, and a direct
+  meta check for the single-project page's editor-picked testimonial (an editor could pick one before
+  permission is confirmed, so the gate applies even there).
+- **`cc/team-grid` and `cc/testimonial-grid`** (new dynamic blocks, `inc/dynamic-blocks.php`): team_member and
+  testimonial have no single page by design (§14.1), so these are the only place that content renders. Used on
+  the new About and Testimonials pages (below).
+- **Content entered, by explicit user choice: realistic sample/demo content, not real client-supplied
+  content.** All 6 services have real 400-800-word unique copy + included-items + FAQ; all 7 projects
+  (3 pre-existing fleshed out, 4 new) have full case-study meta, taxonomy terms, and GD-generated placeholder
+  gallery/before-after images clearly labeled "(sample placeholder)" in their attachment titles/alt text; 5
+  testimonials and 4 team members (with GD-generated placeholder photos) were added. **Licence numbers and
+  specific certifications were deliberately NOT fabricated** — the About page's Certifications section and the
+  existing `[licence-number]` placeholders point to "contact us" instead, consistent with the established rule
+  of never inventing real-sounding regulatory claims tied to the real company identity this site uses (§6ft8's
+  actual address/phone/email). Swap this content for real client-supplied material before launch.
+- **New pages**: About (`/about/` — story/values/team grid/certifications), Testimonials (`/testimonials/` —
+  full grid), Terms of Use (`/terms/`), Accessibility Statement (`/accessibility-statement/`), and an HTML
+  Sitemap (`/sitemap/`, §9.1). Privacy Policy (pre-existing, was WordPress's generic comments/registration
+  boilerplate — completely irrelevant to this site) was rewritten to accurately describe what this specific
+  codebase actually collects, stores, and retains (matches §19/§14.4 exactly: no raw IP storage, the three real
+  retention windows, no analytics/cookies currently in use). None of these three legal pages have had real legal
+  review — flag that before launch.
+- **Taxonomy terms seeded**: `project_type` (residential/commercial/industrial — was completely empty despite
+  being "small fixed vocabulary" by design), `service_type` terms for the 5 services that didn't have one yet
+  (only `kitchen-remodel` existed), `project_city` (+Airdrie/Cochrane/Okotoks), `job_type` (+part-time/contract).
+- **Reading settings fixed**: `show_on_front` was `'posts'` with no static front page ever configured, even
+  though the theme is built entirely around a custom `front-page.html`. Block themes render `front-page.html`
+  for `/` regardless of this setting, so the site *looked* fine, but `is_front_page()`/SEO-plugin homepage
+  detection logic doesn't get the memo — Rank Math was applying its blog-archive title template instead of the
+  homepage one as a direct symptom. Fixed by creating real `Home` and `Blog` pages and setting
+  `page_on_front`/`page_for_posts` — this also fixed `/blog/`, which **had been a dead 404 link in the header
+  nav since Phase 2** (no page ever existed at that slug).
+- **SEO plugin: Rank Math installed and active** (`wp plugin install seo-by-rank-math --activate`), per explicit
+  user choice over hand-rolling schema/sitemap/meta in `6ft8-core` — the one "use the recommended plugin"
+  exception to this project's otherwise-custom-everything pattern (no ACF, no Gravity Forms). **Non-obvious
+  gotcha that cost significant debugging time: Rank Math's entire frontend output (titles, meta description, Open
+  Graph, JSON-LD schema) is silently disabled — no error, no admin notice on the frontend — until the
+  `rank_math_registration_skip` option is set**, because `init_frontend()` in `rank-math.php` checks
+  `$this->container['registration']->invalid` and bails before ever instantiating `RankMath\Frontend\Frontend`
+  if it's not set. Installing via WP-CLI skips the setup wizard that normally sets this, so a WP-CLI-only install
+  of Rank Math needs `wp option add rank_math_registration_skip true` or its frontend never does anything —
+  confirmed by tracing `wp_head`/`document_title_parts` registration with a temporary mu-plugin, since neither
+  hook had any Rank Math callback attached at all. Configured: Local SEO (`local-seo` module enabled; real
+  company name/address/phone/email/hours/GeneralContractor business type; Contact page linked) — verified live,
+  the homepage now outputs a real `GeneralContractor`/`Organization` JSON-LD node with our actual NAP data, and
+  the homepage title/description use the custom templates set in Settings. `pt_service_default_rich_snippet`/
+  `pt_project_default_rich_snippet`/`pt_job_posting_default_rich_snippet` are set to Service/Service/JobPosting
+  so **new** posts of those types default to the right schema type in the editor's Schema metabox — but (per
+  Rank Math's own `get_default_schema()` logic) that default is editor-UI-only and does **not** retroactively
+  apply to our already-seeded 6 services / 7 projects, which would each need a human to open and save them once
+  in the block editor (or a more involved API-level schema-creation script) to actually get a Service schema
+  block. WordPress core's native XML sitemap (`/wp-sitemap.xml`) works and correctly lists services/projects
+  (job_posting has 0 published postings right now, so it's correctly absent, not broken).
+- **Not done yet from §23.8/§23.9**: a real Google Business Profile link (needs the actual business to claim and
+  verify one — `[google-business-profile-url]` placeholders remain), GA4/conversion tracking (no analytics are
+  wired up at all currently — intentionally, since claiming analytics usage in the Privacy Policy before any
+  exists would be inaccurate), a 301 redirect map (not applicable — no site migration), and `robots.txt`
+  staging/production rules (not applicable yet — this is local dev, not a deployed environment).
+
+The **next implementation step** is finishing Phase 5's remaining content/SEO gaps above, then Phase 6
+(performance, security hardening, accessibility audit) and Phase 7 (QA, launch, monitoring). All code-level
+work through Phase 4, including every scheduled task, is done.
 
 ## Workflow Tooling
 

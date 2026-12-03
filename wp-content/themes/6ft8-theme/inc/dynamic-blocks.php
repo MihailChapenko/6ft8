@@ -141,6 +141,14 @@ add_action(
 			'cc/job-detail',
 			array( 'render_callback' => 'cc_render_job_detail' )
 		);
+		register_block_type(
+			'cc/team-grid',
+			array( 'render_callback' => 'cc_render_team_grid' )
+		);
+		register_block_type(
+			'cc/testimonial-grid',
+			array( 'render_callback' => 'cc_render_testimonial_grid' )
+		);
 	}
 );
 
@@ -228,31 +236,87 @@ function cc_render_project_cards(): string {
 	return (string) ob_get_clean();
 }
 
+/**
+ * The meta_query every testimonial listing shares: only ever show ones with
+ * cc_permission_granted = true (§11.5 — names/photos published only with
+ * written permission; this is the actual gate, not just a UI checkbox).
+ */
+function cc_permission_granted_meta_query(): array {
+	return array(
+		array(
+			'key'   => 'cc_permission_granted',
+			'value' => '1',
+		),
+	);
+}
+
+/**
+ * Renders one testimonial as a card: photo (featured image, falling back to
+ * an initial-letter avatar), star rating, quote, and "Name, role/project"
+ * citation. Shared by the homepage slider, single-service related
+ * testimonials, the single-project client testimonial, and cc/testimonial-grid
+ * — previously each of those four spots duplicated this with only the post
+ * title/content, ignoring cc_rating/cc_client_role_project entirely.
+ */
+function cc_render_testimonial_card( WP_Post $testimonial ): string {
+	$name         = get_the_title( $testimonial );
+	$role_project = get_post_meta( $testimonial->ID, 'cc_client_role_project', true );
+	$rating       = (int) get_post_meta( $testimonial->ID, 'cc_rating', true );
+	$quote        = wp_trim_words( $testimonial->post_content, 40 );
+	$photo_id     = get_post_thumbnail_id( $testimonial );
+
+	ob_start();
+	?>
+	<div class="cc-testimonial">
+		<?php if ( $photo_id ) : ?>
+			<div class="cc-testimonial__avatar cc-testimonial__avatar--photo"><?php echo wp_get_attachment_image( $photo_id, 'thumbnail' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_get_attachment_image() escapes its own output. ?></div>
+		<?php else : ?>
+			<div class="cc-testimonial__avatar"><?php echo esc_html( strtoupper( substr( $name, 0, 1 ) ) ); ?></div>
+		<?php endif; ?>
+		<div>
+			<?php if ( $rating > 0 ) : ?>
+				<div class="cc-testimonial__rating" aria-label="<?php echo esc_attr( sprintf( /* translators: %d: rating out of 5 */ _n( '%d out of 5 stars', '%d out of 5 stars', $rating, '6ft8-theme' ), $rating ) ); ?>">
+					<?php echo esc_html( str_repeat( '★', min( 5, $rating ) ) . str_repeat( '☆', max( 0, 5 - $rating ) ) ); ?>
+				</div>
+			<?php endif; ?>
+			<span class="cc-testimonial__quote-mark">&ldquo;</span>
+			<blockquote><?php echo esc_html( $quote ); ?></blockquote>
+			<cite>
+				<?php echo esc_html( $name ); ?><?php echo $role_project ? ', ' . esc_html( $role_project ) : ''; ?>
+			</cite>
+		</div>
+	</div>
+	<?php
+	return (string) ob_get_clean();
+}
+
 function cc_render_testimonial(): string {
 	$testimonials = get_posts(
 		array(
 			'post_type'      => 'testimonial',
 			'posts_per_page' => 1,
 			'orderby'        => 'rand',
+			'meta_query'     => cc_permission_granted_meta_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- small CPT, no pagination concerns at this scale.
 		)
 	);
 
 	$testimonial = $testimonials[0] ?? null;
 
-	$quote = $testimonial ? wp_trim_words( $testimonial->post_content, 40 ) : __( 'The 6ft8 team was professional from the first site visit through final walkthrough. Clear communication and quality work throughout.', '6ft8-theme' );
-	$name  = $testimonial ? get_the_title( $testimonial ) : __( 'A. Smith, Homeowner', '6ft8-theme' );
-
 	ob_start();
 	?>
 	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:960px;margin:0 auto;">
-		<div class="cc-testimonial">
-			<div class="cc-testimonial__avatar"><?php echo esc_html( strtoupper( substr( $name, 0, 1 ) ) ); ?></div>
-			<div>
-				<span class="cc-testimonial__quote-mark">&ldquo;</span>
-				<blockquote><?php echo esc_html( $quote ); ?></blockquote>
-				<cite><?php echo esc_html( $name ); ?></cite>
+		<?php if ( $testimonial ) : ?>
+			<?php echo cc_render_testimonial_card( $testimonial ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cc_render_testimonial_card() escapes its own output. ?>
+		<?php else : ?>
+			<div class="cc-testimonial">
+				<div class="cc-testimonial__avatar">A</div>
+				<div>
+					<span class="cc-testimonial__quote-mark">&ldquo;</span>
+					<blockquote><?php esc_html_e( 'The 6ft8 team was professional from the first site visit through final walkthrough. Clear communication and quality work throughout.', '6ft8-theme' ); ?></blockquote>
+					<cite><?php esc_html_e( 'A. Smith, Homeowner', '6ft8-theme' ); ?></cite>
+				</div>
 			</div>
-		</div>
+		<?php endif; ?>
 	</div>
 	<?php
 	return (string) ob_get_clean();
@@ -340,6 +404,7 @@ function cc_render_service_detail(): string {
 						'terms'    => $term->term_id,
 					),
 				),
+				'meta_query'     => cc_permission_granted_meta_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- small CPT, no pagination concerns at this scale.
 			)
 		);
 	}
@@ -390,14 +455,7 @@ function cc_render_service_detail(): string {
 	<?php if ( ! empty( $related_testimonials ) ) : ?>
 		<div style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);max-width:960px;margin:0 auto;display:grid;gap:1.5rem;">
 			<?php foreach ( $related_testimonials as $testimonial ) : ?>
-				<div class="cc-testimonial">
-					<div class="cc-testimonial__avatar"><?php echo esc_html( strtoupper( substr( get_the_title( $testimonial ), 0, 1 ) ) ); ?></div>
-					<div>
-						<span class="cc-testimonial__quote-mark">&ldquo;</span>
-						<blockquote><?php echo esc_html( wp_trim_words( $testimonial->post_content, 40 ) ); ?></blockquote>
-						<cite><?php echo esc_html( get_the_title( $testimonial ) ); ?></cite>
-					</div>
-				</div>
+				<?php echo cc_render_testimonial_card( $testimonial ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cc_render_testimonial_card() escapes its own output. ?>
 			<?php endforeach; ?>
 		</div>
 	<?php endif; ?>
@@ -550,17 +608,17 @@ function cc_render_project_detail(): string {
 		</div>
 	<?php endif; ?>
 
-	<?php if ( $testimonial_id && get_post( $testimonial_id ) ) : ?>
-		<?php $testimonial_post = get_post( $testimonial_id ); ?>
+	<?php
+	$testimonial_post = $testimonial_id ? get_post( $testimonial_id ) : null;
+	// Permission is checked here even though an editor explicitly picked
+	// this testimonial — cc_permission_granted is the real publish gate
+	// (§11.5), not just a listing filter; an editor could pick one before
+	// permission is confirmed.
+	$testimonial_allowed = $testimonial_post && get_post_meta( $testimonial_id, 'cc_permission_granted', true );
+	?>
+	<?php if ( $testimonial_allowed ) : ?>
 		<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:960px;margin:0 auto;">
-			<div class="cc-testimonial">
-				<div class="cc-testimonial__avatar"><?php echo esc_html( strtoupper( substr( get_the_title( $testimonial_post ), 0, 1 ) ) ); ?></div>
-				<div>
-					<span class="cc-testimonial__quote-mark">&ldquo;</span>
-					<blockquote><?php echo esc_html( wp_trim_words( $testimonial_post->post_content, 40 ) ); ?></blockquote>
-					<cite><?php echo esc_html( get_the_title( $testimonial_post ) ); ?></cite>
-				</div>
-			</div>
+			<?php echo cc_render_testimonial_card( $testimonial_post ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cc_render_testimonial_card() escapes its own output. ?>
 		</div>
 	<?php endif; ?>
 
@@ -1028,6 +1086,86 @@ function cc_render_job_application_form( int $job_posting_id, string $heading ):
 
 			<div class="cc-form__success" hidden></div>
 		</div>
+	</div>
+	<?php
+	return (string) ob_get_clean();
+}
+
+/**
+ * Team grid (§9.5 — About page "Team" section): photo, name, role, short
+ * bio, ordered by cc_display_order then title. team_member has no single
+ * page (§14.1), so this is the only place team content is ever shown.
+ */
+function cc_render_team_grid(): string {
+	$members = get_posts(
+		array(
+			'post_type'      => 'team_member',
+			'posts_per_page' => -1,
+			'meta_key'       => 'cc_display_order', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- small CPT, no pagination concerns at this scale.
+			'orderby'        => array(
+				'meta_value_num' => 'ASC',
+				'title'          => 'ASC',
+			),
+		)
+	);
+
+	ob_start();
+	?>
+	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1280px;margin:0 auto;">
+		<?php if ( empty( $members ) ) : ?>
+			<p><?php esc_html_e( 'Team bios will appear here once they are added in the dashboard.', '6ft8-theme' ); ?></p>
+		<?php else : ?>
+			<div class="cc-card-grid">
+				<?php foreach ( $members as $member ) : ?>
+					<?php
+					$role_title = get_post_meta( $member->ID, 'cc_role_title', true );
+					$bio        = get_post_meta( $member->ID, 'cc_bio', true );
+					$photo_id   = get_post_thumbnail_id( $member );
+					?>
+					<div class="cc-card">
+						<?php if ( $photo_id ) : ?>
+							<?php echo wp_get_attachment_image( $photo_id, 'medium', false, array( 'style' => 'width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_get_attachment_image() escapes its own output. ?>
+						<?php endif; ?>
+						<h3><?php echo esc_html( get_the_title( $member ) ); ?></h3>
+						<?php if ( $role_title ) : ?>
+							<p style="color:var(--wp--preset--color--accent);font-weight:700;margin:0;"><?php echo esc_html( $role_title ); ?></p>
+						<?php endif; ?>
+						<?php if ( $bio ) : ?>
+							<p><?php echo esc_html( $bio ); ?></p>
+						<?php endif; ?>
+					</div>
+				<?php endforeach; ?>
+			</div>
+		<?php endif; ?>
+	</div>
+	<?php
+	return (string) ob_get_clean();
+}
+
+/**
+ * Full testimonial grid (§9.6 Testimonials page) — unlike cc_render_testimonial()
+ * (one random pick for the homepage slider), this lists every
+ * permission-granted testimonial.
+ */
+function cc_render_testimonial_grid(): string {
+	$testimonials = get_posts(
+		array(
+			'post_type'      => 'testimonial',
+			'posts_per_page' => -1,
+			'meta_query'     => cc_permission_granted_meta_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- small CPT, no pagination concerns at this scale.
+		)
+	);
+
+	ob_start();
+	?>
+	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:960px;margin:0 auto;display:grid;gap:1.5rem;">
+		<?php if ( empty( $testimonials ) ) : ?>
+			<p><?php esc_html_e( 'Testimonials will appear here once they are added in the dashboard.', '6ft8-theme' ); ?></p>
+		<?php else : ?>
+			<?php foreach ( $testimonials as $testimonial ) : ?>
+				<?php echo cc_render_testimonial_card( $testimonial ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cc_render_testimonial_card() escapes its own output. ?>
+			<?php endforeach; ?>
+		<?php endif; ?>
 	</div>
 	<?php
 	return (string) ob_get_clean();

@@ -24,7 +24,7 @@ return array(
 		</details>
 		<details>
 			<summary>How long does a typical renovation take?</summary>
-			<p class="cc-faq__answer">Most residential renovations run [6-12] weeks depending on scope. We give you a schedule up front and flag any changes as soon as they come up.</p>
+			<p class="cc-faq__answer">Most residential renovations run 6-12 weeks depending on scope. We give you a schedule up front and flag any changes as soon as they come up.</p>
 		</details>
 		<details>
 			<summary>Are you licensed and insured?</summary>
