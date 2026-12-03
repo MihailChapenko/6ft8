@@ -78,6 +78,12 @@
 						var success = wrap.querySelector( '.cc-form__success' );
 						success.textContent = result.data.message;
 						success.hidden = false;
+						// analytics.js listens for this — kept as a generic DOM
+						// event rather than calling gtag() directly here, so
+						// forms.js doesn't need to know analytics exists at all.
+						document.dispatchEvent( new CustomEvent( 'cc:lead-submitted', {
+							detail: { formType: wrap.dataset.ccFormType || '' },
+						} ) );
 						return;
 					}
 

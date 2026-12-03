@@ -13,6 +13,7 @@ class CC_Settings {
 	public const OPTION_ROUTING   = 'cc_core_routing_table';
 	public const OPTION_RETENTION = 'cc_core_retention_policy';
 	public const OPTION_MAPS_KEY  = 'cc_core_maps_api_key';
+	public const OPTION_GA4_ID    = 'cc_core_ga4_measurement_id';
 
 	private static ?CC_Settings $instance = null;
 
@@ -62,6 +63,16 @@ class CC_Settings {
 		register_setting(
 			'cc_core',
 			self::OPTION_MAPS_KEY,
+			array(
+				'type'              => 'string',
+				'default'           => '',
+				'sanitize_callback' => 'sanitize_text_field',
+				'show_in_rest'      => false,
+			)
+		);
+		register_setting(
+			'cc_core',
+			self::OPTION_GA4_ID,
 			array(
 				'type'              => 'string',
 				'default'           => '',
@@ -158,6 +169,13 @@ class CC_Settings {
 						<td>
 							<input type="text" id="cc_maps_api_key" name="<?php echo esc_attr( self::OPTION_MAPS_KEY ); ?>" value="<?php echo esc_attr( get_option( self::OPTION_MAPS_KEY, '' ) ); ?>" class="regular-text" />
 							<p class="description"><?php esc_html_e( 'Used for the Maps Embed API on the Contact page and homepage service-area map. Leave blank to fall back to a plain "Open in Maps" link card.', '6ft8-core' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th><label for="cc_ga4_measurement_id"><?php esc_html_e( 'GA4 Measurement ID', '6ft8-core' ); ?></label></th>
+						<td>
+							<input type="text" id="cc_ga4_measurement_id" name="<?php echo esc_attr( self::OPTION_GA4_ID ); ?>" value="<?php echo esc_attr( get_option( self::OPTION_GA4_ID, '' ) ); ?>" class="regular-text" placeholder="G-XXXXXXXXXX" />
+							<p class="description"><?php esc_html_e( 'Leave blank to load no analytics at all. Even when set, the tag only loads after a visitor has given cookie consent (§19) — there is no consent banner yet, so analytics stays inactive until Phase 6 adds one.', '6ft8-core' ); ?></p>
 						</td>
 					</tr>
 				</table>
