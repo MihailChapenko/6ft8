@@ -21,10 +21,35 @@
 	word-wrap: normal !important;
 }
 
+/* WP core's global stylesheet adds margin-block-start: var(--wp--style--block-gap)
+   (24px by default) between every direct child of .wp-site-blocks — the header
+   template part, <main>, and the footer template part. Every section here supplies
+   its own internal padding, so that gap only ever shows up as a stray
+   background-color seam (e.g. a white sliver between the dark header and the dark
+   hero). Core's own rule is wrapped in :where(), which has zero specificity, so this
+   plain selector overrides it without !important. Scoped to the root level only —
+   nested layouts (post-title/post-content, etc.) still use the real blockGap value. */
+.wp-site-blocks > * {
+	margin-block-start: 0;
+}
+
+/* .cc-header is position: fixed (below), which takes it out of document flow —
+   reserve the same amount of space at the top of the page so content doesn't
+   start underneath it. Single source of truth so the two stay in sync. */
+:root {
+	--cc-header-height: 5.5rem;
+}
+
+.wp-site-blocks {
+	padding-top: var(--cc-header-height);
+}
+
 /* Header / nav */
 .cc-header {
-	position: sticky;
+	position: fixed;
 	top: 0;
+	left: 0;
+	right: 0;
 	z-index: 100;
 	background: var(--wp--preset--color--charcoal);
 }
@@ -34,7 +59,9 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 1.5rem;
+	min-height: var(--cc-header-height);
 	padding: 1rem clamp(1.25rem, 4vw, 3rem);
+	box-sizing: border-box;
 }
 
 .cc-logo {
@@ -51,7 +78,7 @@
 
 .cc-logo__mark {
 	color: var(--wp--preset--color--accent);
-	font-size: 1.9rem;
+	font-size: 2.7rem;
 	line-height: 1;
 }
 
@@ -179,6 +206,7 @@
 .cc-hero {
 	position: relative;
 	overflow: hidden;
+	min-height: 100vh;
 	background: var(--wp--preset--color--charcoal);
 	color: var(--wp--preset--color--white);
 }
@@ -186,6 +214,10 @@
 .cc-hero__panel {
 	position: relative;
 	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-height: 100vh;
 	padding: clamp(3rem, 8vw, 6rem) clamp(1.25rem, 4vw, 3rem);
 	max-width: 620px;
 }
@@ -198,7 +230,7 @@
 }
 
 @media (min-width: 782px) {
-	.cc-hero.is-split { display: grid; grid-template-columns: 1fr 1.1fr; align-items: stretch; }
+	.cc-hero.is-split { display: grid; grid-template-columns: 1fr 1.1fr; align-items: stretch; height: 100vh; }
 	.cc-hero__visual { clip-path: polygon(18% 0, 100% 0, 100% 100%, 0 100%); margin-left: -8%; }
 }
 

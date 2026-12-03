@@ -10,13 +10,13 @@
 		},
 		"color": {
 			"palette": [
-				{ "slug": "charcoal", "name": "Charcoal", "color": "#161616" },
-				{ "slug": "charcoal-darker", "name": "Charcoal Darker", "color": "#0d0d0d" },
+				{ "slug": "charcoal", "name": "Charcoal", "color": "#0c0a0a" },
+				{ "slug": "charcoal-darker", "name": "Charcoal Darker", "color": "#040404" },
 				{ "slug": "white", "name": "White", "color": "#ffffff" },
 				{ "slug": "off-white", "name": "Off White", "color": "#f6f6f4" },
-				{ "slug": "accent", "name": "Accent Orange", "color": "#b95222" },
-				{ "slug": "accent-dark", "name": "Accent Orange Dark", "color": "#a3441a" },
-				{ "slug": "accent-on-dark", "name": "Accent Orange (on dark backgrounds)", "color": "#e8672b" },
+				{ "slug": "accent", "name": "Accent Orange", "color": "#bb4c00" },
+				{ "slug": "accent-dark", "name": "Accent Orange Dark", "color": "#9a3f00" },
+				{ "slug": "accent-on-dark", "name": "Accent Orange (on dark backgrounds)", "color": "#ff6600" },
 				{ "slug": "body-gray", "name": "Body Gray", "color": "#5b5f66" },
 				{ "slug": "body-gray-light", "name": "Body Gray Light (on dark)", "color": "#a7a9ad" },
 				{ "slug": "border", "name": "Border", "color": "#e3e3e0" }
@@ -29,12 +29,37 @@
 				{
 					"slug": "heading",
 					"name": "Heading",
-					"fontFamily": "'Arial Black', 'Helvetica Neue', Arial, ui-sans-serif, system-ui, sans-serif"
+					"fontFamily": "'Archivo', 'Arial Black', 'Helvetica Neue', Arial, sans-serif",
+					"fontFace": [
+						{
+							"fontFamily": "Archivo",
+							"fontWeight": "100 900",
+							"fontStyle": "normal",
+							"fontDisplay": "swap",
+							"src": ["file:./assets/fonts/Archivo-Variable.woff2"]
+						}
+					]
 				},
 				{
 					"slug": "body",
 					"name": "Body",
-					"fontFamily": "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+					"fontFamily": "'Titillium Web', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+					"fontFace": [
+						{
+							"fontFamily": "Titillium Web",
+							"fontWeight": "400",
+							"fontStyle": "normal",
+							"fontDisplay": "swap",
+							"src": ["file:./assets/fonts/TitilliumWeb-Regular.woff2"]
+						},
+						{
+							"fontFamily": "Titillium Web",
+							"fontWeight": "700",
+							"fontStyle": "normal",
+							"fontDisplay": "swap",
+							"src": ["file:./assets/fonts/TitilliumWeb-Bold.woff2"]
+						}
+					]
 				}
 			],
 			"fontSizes": [

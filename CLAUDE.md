@@ -263,12 +263,14 @@ click-to-call phone number, which §9.2.1 calls for but was previously missing e
   zero violations on every one.** Real findings, in order fixed:
   - **Color contrast (serious, nearly every page)**: the brand accent orange (`#e8672b`) was ~3.3–3.5:1 against
     white/off-white and white-on-orange-button text — short of WCAG AA's 4.5:1. Since a single color can't be
-    dark enough for light backgrounds *and* light enough for near-black ones at once, `theme.json` now defines
-    three tokens: `accent` (`#b95222`, darkened to pass 4.5:1 against white *and* off-white — the common case),
-    `accent-dark` (hover state, darker still), and a new `accent-on-dark` (`#e8672b`, the *original* brighter
-    orange, which passes AA the other direction) for text on `.cc-hero`/`.cc-cta-banner`/`.cc-footer`/the new
-    `.cc-dark-section` class. Verified with the actual computed contrast ratios axe reports, not just visual
-    inspection.
+    dark enough for light backgrounds *and* light enough for near-black ones at once, `theme.json` defined
+    three tokens: `accent` (originally `#b95222`, darkened to pass 4.5:1 against white *and* off-white — the
+    common case), `accent-dark` (hover state, darker still), and `accent-on-dark` (originally `#e8672b`, the
+    *original* brighter orange, which passes AA the other direction) for text on
+    `.cc-hero`/`.cc-cta-banner`/`.cc-footer`/the new `.cc-dark-section` class. Verified with the actual computed
+    contrast ratios axe reports, not just visual inspection. **These three values, plus `charcoal`/
+    `charcoal-darker`, were revised again in the visual refresh described below — the three-token architecture
+    this fixed is unchanged, only the hex values are newer; see that section for the current values.**
   - **Landmark nesting (moderate, every page) + a real functional discovery**: `parts/header.html` and
     `parts/footer.html` had their own literal `<header class="cc-header">`/`<footer class="cc-footer">` tags,
     but `theme.json`'s `"area": "header"`/`"area": "footer"` template-part declarations *already* wrap them in
@@ -302,8 +304,10 @@ click-to-call phone number, which §9.2.1 calls for but was previously missing e
     `<h1>` and the cards); Contact's `Phone`/`Email`/`Address`/`Hours` labels moved from `<h4>` to `<h3>` to
     follow its own `<h2>` "Contact Us" banner correctly.
 - **Performance**: no new code needed — confirmed the theme already does most of §23.10 correctly by default.
-  Fonts are system fonts only (`Arial Black`/`Helvetica`/`system-ui` — zero webfont requests, so "limit
-  fonts/preload critical ones" doesn't apply). Images get WP core's automatic responsive `srcset`/`sizes` plus
+  Fonts were originally system fonts only (`Arial Black`/`Helvetica`/`system-ui` — zero webfont requests); the
+  later visual refresh below self-hosts two real webfonts instead, so this is no longer true as written — see
+  that section for the current state and what re-verification is still pending. Images get WP core's automatic
+  responsive `srcset`/`sizes` plus
   smart `loading="lazy"` (core's own above-the-fold heuristic, not custom code). All theme scripts load
   `in_footer` (confirmed placed just before `</body>`, not render-blocking in `<head>`). Only three plugins are
   active (`6ft8-core`, `seo-by-rank-math`, `two-factor`) — `akismet`/`hello` are present but inactive, zero
@@ -324,6 +328,52 @@ click-to-call phone number, which §9.2.1 calls for but was previously missing e
   a throwaway local database); uptime and error monitoring (needs a real deployed URL for an external service
   to poll); file-permission hardening (not a meaningful concept inside a disposable Docker dev volume); an
   image-optimization service like ShortPixel/Imagify (needs a real API key/account).
+
+**Visual refresh — color palette and typography (code complete; browser re-verification pending):**
+
+- **Trigger**: an explicit user request to pull design inspiration from a third-party reference WordPress theme
+  (ReacTheme's "Elevate" construction/renovation demo) — colors and fonts were extracted from that page's actual
+  served CSS (downloaded and grepped for real hex frequency/Google Fonts links), not guessed from a screenshot.
+- **First real use of this project's Research → Design → Plan → Implement pipeline** (see Workflow Tooling
+  below) now that the four agent/command files are adapted to this project: a research doc
+  (`.thoughts/research/2026-12-03-reference-theme-colors-fonts.md`), a design doc with real WCAG contrast math
+  (`.thoughts/design/2026-12-03-color-font-refresh.md`), and a 3-phase plan
+  (`.thoughts/plan/2026-12-03-color-font-refresh/`).
+- **Color tokens updated in `theme.json`** — `accent` `#b95222`→`#bb4c00`, `accent-dark` `#a3441a`→`#9a3f00`,
+  `accent-on-dark` `#e8672b`→`#ff6600`, `charcoal` `#161616`→`#0c0a0a`, `charcoal-darker` `#0d0d0d`→`#040404`.
+  The reference site's literal accent (`#ff6600`) fails WCAG AA on light backgrounds (2.94:1 on white, short of
+  4.5:1) — `#bb4c00` keeps that color's exact hue/saturation and only reduces lightness, independently
+  re-verified to pass (5.06:1 on white, 4.68:1 on off-white, 5.06:1 for white-on-`#bb4c00` button text). The
+  three-token light/dark architecture from the original Phase 6 audit above is unchanged, only the values are
+  newer.
+- **Fonts self-hosted for the first time on this project** — Archivo (headings) and Titillium Web (body), via
+  `theme.json`'s native `fontFace` array / `WP_Font_Face` API (WordPress 6.1+), not a live Google Fonts
+  `<link>`. Deliberate choice to keep zero third-party runtime requests, consistent with this project's
+  "custom everything, minimal third-party dependency" pattern (the same reasoning behind no ACF/Gravity Forms).
+  Font binaries live in `wp-content/themes/6ft8-theme/assets/fonts/`: `Archivo-Variable.woff2` (one file,
+  weight axis 100–900), `TitilliumWeb-Regular.woff2`, `TitilliumWeb-Bold.woff2`, plus `FONTS-LICENSES.txt` (both
+  families are SIL OFL 1.1, self-hosting permitted, no attribution required in the served page). No
+  `functions.php` change was needed — `WP_Font_Face` hooks `wp_enqueue_block_assets` independently of the
+  theme's existing `wp_enqueue_scripts` asset pipeline.
+- **Real gotcha found and fixed — see the matching Non-Obvious Design Rules entry below**: Google Fonts' CSS2
+  API now serves Archivo only as a single variable-font WOFF2 covering its full weight range; the first
+  implementation pass requested three discrete weights (400/700/800) and got the *same* file back three times
+  under three different query strings, then saved it under three filenames with three `fontFace` entries — this
+  rendered correctly (the variable font covers all three weights) but silently tripled the download. Fixed by
+  collapsing to one `fontFace` entry using CSS Fonts Level 4 weight-*range* syntax (`"fontWeight": "100 900"`),
+  confirmed against both Google's own generated `@font-face` CSS and the font binary's `fvar` axis table.
+  Titillium Web was not affected — it's still distributed as genuine distinct per-weight static files.
+- **Verification status**: `theme.json` JSON validity, PHPCS (42/42 clean), and a live `curl` of the rendered
+  `<head>` across five different page types (home/services/projects/careers/404) all confirm the new color
+  custom properties and the correct `@font-face` rules — all from the theme's own origin, zero requests to
+  `fonts.gstatic.com`/`fonts.googleapis.com`. Contrast ratios were independently recomputed from the real hex
+  values via the WCAG relative-luminance formula and all pass. **Not yet done**: a real-browser re-run of the
+  axe-core zero-violations check across all 15 templates, a 375px mobile reflow check on the hero headline and
+  project cards (Archivo is wider than Arial Black — real CLS risk, flagged but unconfirmed either way), and a
+  Lighthouse CLS/FCP comparison against the ~280ms/7-request/13KB baseline above — no browser automation is
+  available in this environment, so a manual QA checklist was produced instead and is pending the user running
+  it. Treat this refresh as code-complete but not yet re-closed against the Phase 6 accessibility/performance
+  baselines until that manual pass happens.
 
 The **next implementation step** is finishing Phase 6's deferred items once real hosting exists, then Phase 7
 (QA, staff training, launch, post-launch monitoring). All code-level work through Phase 5 is done.
@@ -526,6 +576,16 @@ These come from the spec, or from bugs caught while building this, and are easy 
 - **No automated tests exist yet**, despite PHPUnit being listed as a to-do in the spec's own task breakdown
   (§23.1, §23.13) — that's a planned checklist item, not something already set up. Everything above was verified
   by hand (WP-CLI, curl, and Playwright screenshots) rather than an automated suite.
+- **A `theme.json` `fontFace` entry's `fontWeight` can be a CSS Fonts Level 4 weight *range* string (e.g.
+  `"100 900"`), not just a single value — required when self-hosting a variable font.** Google Fonts' CSS2 API
+  now serves some families (Archivo, confirmed) only as a single variable-font WOFF2 covering a wide weight
+  axis; requesting several discrete weights (`wght@400;700;800`) returns the *same* file three times under
+  different query strings. Declaring three separate `fontFace` entries, each pointing at a differently-named
+  copy of that same binary, silently works (the browser still renders the right weights) but downloads the
+  identical ~35KB file three times. The fix is one `fontFace` entry with the font's real axis range as its
+  `fontWeight` — confirmed against both Google's own generated `@font-face` CSS and the font binary's `fvar`
+  table, not guessed. Titillium Web is not affected — Google still distributes it as genuine distinct
+  per-weight static files, so it correctly keeps two separate `fontFace` entries/files.
 
 ## Status / Choice Enums
 
