@@ -1,7 +1,10 @@
 <?php
 /**
- * Registers the cc/v1 REST routes from §16. Routes exist and respond, but most
- * callbacks are stubs in CC_Lead_Handler/CC_Lead_Admin until Phase 3/4.
+ * Registers the cc/v1 REST routes from §16. `/leads`, `/applications`, and
+ * all `/admin/*` routes are fully implemented; `/projects` (a filterable
+ * project query per §16.1) is still a 501 stub — the theme's
+ * `pre_get_posts`-based archive filtering (`inc/archive-filters.php`) covers
+ * the same need server-rendered, so this hasn't been needed yet.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

@@ -37,6 +37,11 @@ class CC_Notifications {
 			return;
 		}
 
+		if ( 'job_application' === $lead['lead_type'] ) {
+			$this->send_staff_application_notification( $lead, $lead_id );
+			return;
+		}
+
 		$recipient = $this->determine_recipient( $lead['lead_type'], $lead['project_type'] ?? '' );
 		$service   = $lead['service_id'] ? get_the_title( (int) $lead['service_id'] ) : '';
 
@@ -78,6 +83,11 @@ class CC_Notifications {
 			return;
 		}
 
+		if ( 'job_application' === $lead['lead_type'] ) {
+			$this->send_application_confirmation( $lead, $lead_id );
+			return;
+		}
+
 		$service   = $lead['service_id'] ? get_the_title( (int) $lead['service_id'] ) : __( 'your project', '6ft8-core' );
 		$city      = $lead['location'] ? $lead['location'] : __( 'your area', '6ft8-core' );
 		$timeframe = $this->format_choice( $lead['start_timeframe'] ?? '' );
@@ -115,6 +125,66 @@ class CC_Notifications {
 		$this->send( $lead_id, $lead['email'], 'client-confirmation', $subject, $body );
 	}
 
+	/**
+	 * Job application variant of send_staff_notification() (§9.8). A
+	 * separate method/template rather than reusing staff-new-lead.php — that
+	 * template's "Location"/"Budget"/"Timeframe" fields don't apply to an
+	 * application and would just render "Not specified" noise.
+	 */
+	private function send_staff_application_notification( array $lead, int $lead_id ): void {
+		$recipient = $this->determine_recipient( 'job_application', '' );
+		$position  = $lead['service_id'] ? get_the_title( (int) $lead['service_id'] ) : __( 'General Application (no specific posting)', '6ft8-core' );
+
+		$vars = array(
+			'name'             => $lead['full_name'],
+			'phone'            => $lead['phone'],
+			'email'            => $lead['email'],
+			'position'         => $position,
+			'message'          => $lead['message'] ? $lead['message'] : __( 'No message provided.', '6ft8-core' ),
+			'attachment_count' => count( CC_Leads_DB::get_attachments_for_lead( $lead_id ) ),
+			'admin_lead_url'   => admin_url( 'admin.php?page=cc-leads&lead_id=' . $lead_id ),
+		);
+
+		$subject = sprintf(
+			/* translators: 1: applicant's name, 2: position title */
+			__( 'New job application - %1$s (%2$s)', '6ft8-core' ),
+			$lead['full_name'],
+			$position
+		);
+
+		$body = $this->render_template( 'staff-new-application', $vars );
+
+		$this->send( $lead_id, $recipient, 'staff-new-application', $subject, $body );
+	}
+
+	/** Job application variant of send_client_confirmation() (§9.8). */
+	private function send_application_confirmation( array $lead, int $lead_id ): void {
+		$position = $lead['service_id'] ? get_the_title( (int) $lead['service_id'] ) : __( 'the position you applied for', '6ft8-core' );
+
+		$company = wp_parse_args(
+			get_option( CC_Settings::OPTION_COMPANY, array() ),
+			array( 'phone' => '[phone]' )
+		);
+
+		$vars = array(
+			'name'         => $lead['full_name'],
+			'company_name' => get_bloginfo( 'name' ),
+			'position'     => $position,
+			'phone'        => $company['phone'],
+			'website'      => home_url( '/' ),
+		);
+
+		$subject = sprintf(
+			/* translators: %s: company name */
+			__( 'We received your application - %s', '6ft8-core' ),
+			get_bloginfo( 'name' )
+		);
+
+		$body = $this->render_template( 'client-application-confirmation', $vars );
+
+		$this->send( $lead_id, $lead['email'], 'client-application-confirmation', $subject, $body );
+	}
+
 	/** Re-attempts every row in wp_cc_email_log with status = 'failed' (§18.2 cc_retry_failed_emails). */
 	public function retry_failed_emails(): void {
 		foreach ( CC_Leads_DB::get_failed_emails( 20 ) as $log_row ) {
@@ -122,9 +192,9 @@ class CC_Notifications {
 				continue;
 			}
 
-			if ( 'staff-new-lead' === $log_row['template'] ) {
+			if ( in_array( $log_row['template'], array( 'staff-new-lead', 'staff-new-application' ), true ) ) {
 				$this->send_staff_notification( (int) $log_row['lead_id'] );
-			} elseif ( 'client-confirmation' === $log_row['template'] ) {
+			} elseif ( in_array( $log_row['template'], array( 'client-confirmation', 'client-application-confirmation' ), true ) ) {
 				$this->send_client_confirmation( (int) $log_row['lead_id'] );
 			}
 		}

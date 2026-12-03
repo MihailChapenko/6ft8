@@ -5,12 +5,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Repository Status
 
 As of 2026-12-02, **Phases 0, 1, 3 and 4 are done** (local environment, the `6ft8-core` plugin foundation, lead
-capture, and the admin leads UI), and **Phase 2 (theme/templates) is now essentially complete**, including a real
-gallery lightbox, a before/after comparison slider, and a Google Maps embed (see the caveat on that one below —
-it degrades to a link card rather than a true inline map). **Phase 5 (content population) hasn't started**. Job
-applications (§9.8) are the one deliberately deferred piece of Phase 3 — no Careers page exists yet to submit
-from. The authoritative product/design source is [`construction_website_spec.md`](construction_website_spec.md).
-All further implementation follows the structure and phased plan (§22–§24) laid out there.
+capture including job applications, and the admin leads UI), and **Phase 2 (theme/templates) is now essentially
+complete**, including a real gallery lightbox, a before/after comparison slider, a Careers page/job-posting
+detail template, and a real inline Google Maps embed (a Maps API key is now configured — see below). **Phase 5
+(content population) hasn't started**. The authoritative product/design source is
+[`construction_website_spec.md`](construction_website_spec.md). All further implementation follows the
+structure and phased plan (§22–§24) laid out there.
 
 **Phase 0 — Local environment ✅:**
 - `docker-compose.yml`: MySQL 8.0 (utf8mb4) + WordPress on PHP 8.2/Apache. `wp-content/themes` and
@@ -32,8 +32,8 @@ All further implementation follows the structure and phased plan (§22–§24) l
 - `includes/class-activity-log.php`: writes to `wp_cc_event_log`, called from lead submission and admin actions.
 - Sales role (`cc_sales`) + `edit_cc_leads` capability: created on plugin activation (§13.5).
 - `includes/class-scheduler.php`: all 7 recurring background tasks (§18) are correctly scheduled (verified via
-  `wp cron event list`); `cc_retry_failed_emails`'s body is real (delegates to `CC_Notifications`), the other 6
-  callback bodies are still no-op stubs (see Phase 5 below).
+  `wp cron event list`); `cc_retry_failed_emails` and `cc_close_expired_job_postings` have real bodies, the other
+  5 callback bodies are still no-op stubs (see Phase 5 below).
 
 **Phase 2 — Theme (`6ft8-theme`), all templates built:**
 - `theme.json`: charcoal/white/orange palette + typography tokens.
@@ -59,28 +59,42 @@ All further implementation follows the structure and phased plan (§22–§24) l
   comparison slider (native `<input type="range">` driving a `clip-path`, so it's keyboard-accessible for free).
   `cc_render_project_detail()` renders real `cc_gallery`/`cc_before_after_pairs` data, falling back to a plain
   "photos pending" message when a project has none yet.
-- **Google Maps**: `cc_get_maps_embed_url()` (`inc/dynamic-blocks.php`) builds the address-based embed from
-  `cc_core_company_info['address']`. No API key is configured (§6.4), so it uses the classic key-free
-  `output=embed` iframe format — but as of testing this, Google no longer renders an actual interactive map for
-  that format, even for a known-real address; it degrades to a static "Open in Maps" link card. Not a bug in
-  this code — a real inline map still needs a Maps API key (official Embed API) or a different provider (e.g.
-  OpenStreetMap, which would need geocoding the address first).
+- **Google Maps**: `cc_get_maps_embed_url()` (`inc/dynamic-blocks.php`) builds the embed URL from
+  `cc_core_company_info['address']`. A real Maps API key is now configured via the `cc_core_maps_api_key` option
+  (set with `wp option update`, never hardcoded in source — `CC_Settings` has an "Integrations" field for it
+  too), so this uses the official Maps Embed API (`/maps/embed/v1/place?key=...`) and renders a real interactive
+  map — verified live. Without a key configured, it still falls back to the classic key-free `output=embed`
+  iframe format, which degrades to a static "Open in Maps" link card rather than a true inline map (a pre-existing,
+  non-code Google behavior, not a regression).
+- **Careers (§9.8)**: `cc/job-archive-grid` and `cc/job-detail` (`inc/dynamic-blocks.php`) back
+  `templates/archive-job_posting.html` and `templates/single-job_posting.html`. The archive is scoped to open
+  postings only via a `pre_get_posts` guard in `inc/archive-filters.php` (same pattern as the project archive
+  filters) and falls back to a "no openings" state with a general application form when nothing is open.
+  `class-custom-fields.php` adds the §14.3 job_posting fields (`cc_location`, `cc_closing_date`, `cc_summary`,
+  `cc_is_active`) via the same classic-meta-box pattern as service/project.
 
-**Phase 3 — Lead Capture ✅ (Quote Request + Contact; Job Application deferred):**
+**Phase 3 — Lead Capture ✅ (Quote Request, Contact, and Job Application):**
 - `CC_Lead_Handler::submit_lead()`: full validation (§17.1), honeypot + Turnstile (passes through when no secret
   key is configured, so local dev isn't blocked), rate limiting, duplicate detection, priority scoring (§11.2),
   lead routing (§11.1), file uploads, and triggering the notification emails synchronously.
+- `CC_Lead_Handler::submit_application()` (§9.8, §10.2): same spam/rate-limit/duplicate/upload pipeline as
+  `submit_lead()`, but its own field set (no service/project-type/budget/timeframe) and its own validation.
+  `jobPostingId` is optional — empty for the "no openings" general application. `service_id` on `wp_cc_leads`
+  doubles as the applied-to job_posting ID for `job_application` leads (§14.4 has no dedicated column for it —
+  see Non-Obvious Design Rules). Resumes upload through the same `CC_Uploads` pipeline as quote attachments,
+  which now also accepts `.doc`/`.docx` (previously JPG/PNG/PDF only).
 - `includes/class-uploads.php` (new, not in the original §8 list): validates real file MIME/size (sniffed content,
   not extension) and stores attachments in `wp-content/uploads/cc-private/` — randomized filenames, `.htaccess`
   deny-all, confirmed a direct request to an uploaded file returns `403`.
 - `CC_Notifications`: renders the real email templates and sends via `wp_mail()`, logging to `wp_cc_email_log`;
   `retry_failed_emails` re-attempts failures. `send_client_confirmation()` reads the real `cc_core_company_info`
-  option now (see Non-Obvious Design Rules for the bug this fixed).
+  option now (see Non-Obvious Design Rules for the bug this fixed). Job applications get their own templates
+  (`staff-new-application`, `client-application-confirmation`) rather than reusing the quote/contact ones — those
+  have Location/Budget/Timeframe fields that don't apply to an application.
 - `6ft8-theme` `patterns/quote-form.php` + `patterns/contact-form.php` + `assets/js/forms.js`: fetch-based
   submission, inline field errors, success-state swap — seeded as the live `/request-a-quote/` and `/contact/`
-  pages.
-- `submit_application()` (job applications, §9.8) is still a stub — no Careers page/listing exists yet to submit
-  from.
+  pages. The job application form (`cc_render_job_application_form()` in `inc/dynamic-blocks.php`) submits
+  through the same generic `forms.js` handler to `/wp-json/cc/v1/applications`.
 
 **Phase 4 — Lead Management in Admin ✅:**
 - `includes/class-leads-list-table.php` (new): a `WP_List_Table` with sortable columns, status/type filters,
@@ -104,10 +118,10 @@ licence number has been supplied yet, so `[licence-number]` placeholders in `par
 PHP-doesn't-run gotcha below), so they carry the same values hardcoded. `parts/header.html` also now has a
 click-to-call phone number, which §9.2.1 calls for but was previously missing entirely.
 
-The **next implementation steps** are: **(1)** the 6 stub cron task bodies (`cc_remind_unactioned_leads`,
-`cc_purge_spam_leads`, `cc_close_expired_job_postings`, `cc_anonymize_old_leads`, `cc_purge_expired_attachments`,
-`cc_weekly_leads_summary`); **(2)** the project gallery lightbox/before-after slider and a real Google Maps
-embed; **(3)** Phase 5 content population.
+The **next implementation steps** are: **(1)** the 5 remaining stub cron task bodies
+(`cc_remind_unactioned_leads`, `cc_purge_spam_leads`, `cc_anonymize_old_leads`, `cc_purge_expired_attachments`,
+`cc_weekly_leads_summary` — `cc_close_expired_job_postings` now has a real body); **(2)** Phase 5 content
+population.
 
 ## Workflow Tooling
 
@@ -149,7 +163,9 @@ wp-content/
                             # activity log, settings
       assets/admin/         # project-media.js|css — wp.media() gallery/
                             # before-after picker for the project edit screen
-      templates/emails/     # staff-new-lead.php, client-confirmation.php
+      templates/emails/     # staff-new-lead.php, client-confirmation.php,
+                            # staff-new-application.php,
+                            # client-application-confirmation.php
       uninstall.php
   themes/
     6ft8-theme/
@@ -157,9 +173,10 @@ wp-content/
       functions.php
       inc/dynamic-blocks.php   # not in the original §8 file list — added
       inc/archive-filters.php # as the home for server-rendered blocks and
-                                # project-archive query filtering
-      templates/            # front-page, single/archive for service and
-                            # project, single-post, index, page, 404
+                                # project/job_posting archive query filtering
+      templates/            # front-page, single/archive for service,
+                            # project and job_posting, single-post, index,
+                            # page, 404
       parts/                # header, footer
       patterns/             # one file per reusable Home section
       assets/css|js/
@@ -182,15 +199,16 @@ cron interval registered correctly; verified live via `wp cron event list`). `cc
 fires them synchronously via `do_action()` on form submit (to meet the 1-minute notification target in spec
 §25.5), and the detail-view "resend" buttons / REST `resend-email` endpoint fire them the same way.
 `cc_retry_failed_emails` has a real body (`CC_Notifications::retry_failed_emails()` — re-sends rows in
-`wp_cc_email_log` with `status = 'failed'`). **The other 6 callback bodies are still no-op stubs**:
-`cc_remind_unactioned_leads`, `cc_purge_spam_leads`, `cc_close_expired_job_postings`, `cc_anonymize_old_leads`,
+`wp_cc_email_log` with `status = 'failed'`). `cc_close_expired_job_postings` also has a real body now — it
+flips `cc_is_active` to `false` for any `job_posting` whose `cc_closing_date` has passed. **The other 5 callback
+bodies are still no-op stubs**: `cc_remind_unactioned_leads`, `cc_purge_spam_leads`, `cc_anonymize_old_leads`,
 `cc_purge_expired_attachments`, `cc_weekly_leads_summary`.
 
 **REST routes** (§16) — all registered in `CC_REST_API` and fully implemented, verified live end-to-end (not just
-read): the public `/leads` endpoint (validation, spam/rate-limit/duplicate handling, file uploads) and all 6 admin
-endpoints (`get_leads`, `get_lead`, `update_lead`, `add_note`, `resend_email`, `export_leads`, plus the
-authenticated `attachments/{id}` download). `/applications` (job applications) is still a `501` stub — see Phase 3
-above.
+read): the public `/leads` and `/applications` endpoints (validation, spam/rate-limit/duplicate handling, file
+uploads) and all 6 admin endpoints (`get_leads`, `get_lead`, `update_lead`, `add_note`, `resend_email`,
+`export_leads`, plus the authenticated `attachments/{id}` download). `/projects` (a filterable project query) is
+still a `501` stub — the theme's `pre_get_posts`-based archive filtering covers the same need server-rendered.
 
 ## Non-Obvious Design Rules
 
@@ -213,6 +231,20 @@ These come from the spec, or from bugs caught while building this, and are easy 
   email always sent placeholder text regardless of what was configured in Settings, with no error to surface it.
   Fixed to read `cc_core_company_info` via `wp_parse_args()`, same pattern the theme's `cc_get_company_info()`
   helper uses. Verified live by triggering the action and inspecting the rendered `wp_mail()` body.
+- **`wp_cc_leads.service_id` doubles as the job_posting ID for `job_application` leads.** §14.4's schema only
+  documents it as "wp_posts.ID of service"; there's no separate column for which posting a job application
+  targets. `CC_Lead_Handler::submit_application()` writes the (optional) `job_posting_id` there, and
+  `CC_Lead_Admin`'s detail view swaps the row's label to "Position Applied For" (vs. "Service") when
+  `lead_type === 'job_application'` so staff aren't shown a misleading label. A general application (submitted
+  from the "no openings" state) leaves it `null`.
+- **A closing PHP tag ("?>") swallows exactly one trailing newline.** `templates/emails/*.php` had several spots
+  where a label line (e.g. `esc_html_e( 'Description:', ... )`) sat in its own `<?php ?>` block immediately
+  followed by another block with no blank line between them in the source — PHP eats that one newline, so the
+  rendered email ran the label straight into the content with no separator ("Description:actual message text",
+  "6ft8 Construction (local)LIC-12345"). This is the same family of bug as the "email templates rendered via
+  extract() + include need explicit newlines" rule below, but a different trigger (adjacent tags, not adjacent
+  `printf()` calls in one block) — fixed by keeping the label and the following output in the *same* `<?php ?>`
+  block with an explicit `"\n"` in the string, rather than relying on source whitespace between tags.
 - **A `service` post has no direct relation to projects/testimonials.** `service_type` taxonomy only attaches to
   `project`/`testimonial` (§14.2), not to `service` itself. `cc_find_service_type_term()`
   (`inc/dynamic-blocks.php`) works around this by matching a service's post slug to a `service_type` term of the

@@ -67,23 +67,27 @@ function cc_get_company_email(): string {
 }
 
 /**
- * Google Maps embed URL (§6.4, §9.2, §9.10). No Maps API key is configured
- * yet, so this uses the classic key-free "output=embed" iframe format rather
- * than the official Maps Embed API (which requires a key and billing).
+ * Google Maps embed URL (§6.4, §9.2, §9.10). Uses the official Maps Embed
+ * API (`/maps/embed/v1/place`) when a key is configured via the
+ * `cc_core_maps_api_key` option — set with `wp option update`, never
+ * hardcoded in source, same pattern as `cc_core_turnstile_secret_key`.
  *
- * As of testing this (2026-12-02), Google no longer renders a real
- * interactive map for this keyless format — even for a known-real address
- * (Google's own HQ) it degrades to a static "Open in Maps" link card rather
- * than an embedded map canvas. It's not broken, just not what §9.2/§9.10
- * actually want ("a map"). It still gives visitors a working link to real
- * directions, so it's left in place as the best keyless option, but a true
- * inline map needs either a Maps API key (swap to
- * `https://www.google.com/maps/embed/v1/place?key=...`) or a different,
- * genuinely-free provider (e.g. OpenStreetMap's embed, which needs
- * lat/lng — geocoding the address into that would be the next step).
+ * Without a key, this falls back to the classic key-free "output=embed"
+ * iframe format — but as of testing this (2026-12-02), Google no longer
+ * renders a real interactive map for that keyless format, even for a
+ * known-real address; it degrades to a static "Open in Maps" link card.
+ * It still gives visitors a working directions link, so it's kept as the
+ * fallback rather than removed.
  */
 function cc_get_maps_embed_url(): string {
-	return 'https://maps.google.com/maps?q=' . rawurlencode( cc_get_company_address() ) . '&output=embed';
+	$api_key = get_option( 'cc_core_maps_api_key', '' );
+	$address = str_replace( array( "\r\n", "\n" ), ', ', cc_get_company_address() );
+
+	if ( $api_key ) {
+		return 'https://www.google.com/maps/embed/v1/place?key=' . rawurlencode( $api_key ) . '&q=' . rawurlencode( $address );
+	}
+
+	return 'https://maps.google.com/maps?q=' . rawurlencode( $address ) . '&output=embed';
 }
 
 add_action(
@@ -128,6 +132,14 @@ add_action(
 		register_block_type(
 			'cc/post-meta-header',
 			array( 'render_callback' => 'cc_render_post_meta_header' )
+		);
+		register_block_type(
+			'cc/job-archive-grid',
+			array( 'render_callback' => 'cc_render_job_archive_grid' )
+		);
+		register_block_type(
+			'cc/job-detail',
+			array( 'render_callback' => 'cc_render_job_detail' )
 		);
 	}
 );
@@ -813,6 +825,208 @@ function cc_render_post_meta_header(): string {
 				echo esc_html( sprintf( _n( '%d min read', '%d min read', $minutes, '6ft8-theme' ), $minutes ) );
 				?>
 			</p>
+		</div>
+	</div>
+	<?php
+	return (string) ob_get_clean();
+}
+
+/**
+ * Careers archive grid (§9.8). Loops the global $wp_query like the other
+ * archive grids (cc_filter_job_posting_archive_query() in
+ * inc/archive-filters.php already scopes it to open postings only), so
+ * WordPress's own pagination keeps working. Falls back to the "No openings"
+ * state with a general application form when nothing is open.
+ */
+function cc_render_job_archive_grid(): string {
+	global $wp_query;
+
+	// $wp_query->have_posts() is consumed by the loop below (it returns false
+	// once exhausted regardless of the original result count), so the "no
+	// openings" decision at the bottom needs this captured up front.
+	$has_postings = $wp_query->have_posts();
+
+	ob_start();
+	?>
+	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1280px;margin:0 auto;">
+		<?php if ( ! $has_postings ) : ?>
+			<p><?php esc_html_e( 'There are no open positions right now, but we\'re always glad to hear from people who want to join the team. Send us a general application below.', '6ft8-theme' ); ?></p>
+		<?php else : ?>
+			<div class="cc-card-grid">
+				<?php
+				while ( $wp_query->have_posts() ) :
+					$wp_query->the_post();
+					$job_id   = get_the_ID();
+					$location = get_post_meta( $job_id, 'cc_location', true );
+					$summary  = get_post_meta( $job_id, 'cc_summary', true );
+					$types    = get_the_terms( $job_id, 'job_type' );
+					?>
+					<div class="cc-card">
+						<?php if ( ! empty( $types ) && ! is_wp_error( $types ) ) : ?>
+							<span class="cc-card__icon"><?php echo cc_theme_icon( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static, trusted icon markup. ?></span>
+						<?php endif; ?>
+						<h3><?php the_title(); ?></h3>
+						<p style="color:var(--wp--preset--color--body-gray);font-size:0.85rem;">
+							<?php
+							$meta_bits = array_filter(
+								array(
+									( ! empty( $types ) && ! is_wp_error( $types ) ) ? $types[0]->name : '',
+									$location,
+								)
+							);
+							echo esc_html( implode( ' · ', $meta_bits ) );
+							?>
+						</p>
+						<p><?php echo esc_html( $summary ? wp_trim_words( $summary, 20 ) : wp_trim_words( get_the_content(), 20 ) ); ?></p>
+						<a class="cc-learn-more" href="<?php the_permalink(); ?>">
+							<?php esc_html_e( 'View &amp; Apply', '6ft8-theme' ); ?> &rarr;
+						</a>
+					</div>
+				<?php endwhile; ?>
+			</div>
+			<?php
+			the_posts_pagination(
+				array(
+					'mid_size'  => 1,
+					'prev_text' => __( '&larr; Previous', '6ft8-theme' ),
+					'next_text' => __( 'Next &rarr;', '6ft8-theme' ),
+				)
+			);
+			wp_reset_postdata();
+			?>
+		<?php endif; ?>
+	</div>
+	<?php if ( ! $has_postings ) : ?>
+		<?php echo cc_render_job_application_form( 0, __( 'General Application', '6ft8-theme' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cc_render_job_application_form() escapes its own output. ?>
+	<?php endif; ?>
+	<?php
+	return (string) ob_get_clean();
+}
+
+/**
+ * Job posting detail (§9.8): title, type/location/closing-date meta,
+ * description/requirements (post content — no separate "requirements"
+ * field exists in §14.3, so editors write both into the body), and the
+ * application form pre-targeted at this posting.
+ */
+function cc_render_job_detail(): string {
+	$job = get_queried_object();
+
+	if ( ! ( $job instanceof WP_Post ) ) {
+		return '';
+	}
+
+	$location     = get_post_meta( $job->ID, 'cc_location', true );
+	$closing_date = get_post_meta( $job->ID, 'cc_closing_date', true );
+	$is_active    = metadata_exists( 'post', $job->ID, 'cc_is_active' ) ? get_post_meta( $job->ID, 'cc_is_active', true ) : true;
+	$types        = get_the_terms( $job, 'job_type' );
+
+	ob_start();
+	?>
+	<div class="cc-cta-banner">
+		<div style="max-width:1280px;margin:0 auto;">
+			<span class="cc-eyebrow"><?php esc_html_e( 'Careers', '6ft8-theme' ); ?></span>
+			<h1 style="color:#fff;font-size:clamp(2rem,4vw,3rem);margin:0 0 1.5rem;"><?php echo esc_html( get_the_title( $job ) ); ?></h1>
+			<div style="display:flex;flex-wrap:wrap;gap:2rem;">
+				<?php if ( ! empty( $types ) && ! is_wp_error( $types ) ) : ?>
+					<div><span class="cc-stats-bar__label"><?php esc_html_e( 'Type', '6ft8-theme' ); ?></span><br /><?php echo esc_html( $types[0]->name ); ?></div>
+				<?php endif; ?>
+				<?php if ( $location ) : ?>
+					<div><span class="cc-stats-bar__label"><?php esc_html_e( 'Location', '6ft8-theme' ); ?></span><br /><?php echo esc_html( $location ); ?></div>
+				<?php endif; ?>
+				<?php if ( $closing_date ) : ?>
+					<div><span class="cc-stats-bar__label"><?php esc_html_e( 'Apply By', '6ft8-theme' ); ?></span><br /><?php echo esc_html( mysql2date( 'F j, Y', $closing_date ) ); ?></div>
+				<?php endif; ?>
+			</div>
+		</div>
+	</div>
+
+	<div style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem) 0;max-width:800px;margin:0 auto;">
+		<?php the_content(); ?>
+	</div>
+
+	<?php if ( $is_active ) : ?>
+		<?php echo cc_render_job_application_form( $job->ID, __( 'Apply for This Position', '6ft8-theme' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cc_render_job_application_form() escapes its own output. ?>
+	<?php else : ?>
+		<div style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);max-width:800px;margin:0 auto;">
+			<p style="color:var(--wp--preset--color--body-gray);"><?php esc_html_e( 'This position is no longer accepting applications.', '6ft8-theme' ); ?></p>
+		</div>
+	<?php endif; ?>
+	<?php
+	return (string) ob_get_clean();
+}
+
+/**
+ * Shared application-form markup for both cc_render_job_detail() (a
+ * specific posting, $job_posting_id > 0) and cc_render_job_archive_grid()'s
+ * "no openings" state (a general application, $job_posting_id = 0). Submits
+ * to POST /wp-json/cc/v1/applications via assets/js/forms.js — the same
+ * generic handler the quote/contact forms use.
+ */
+function cc_render_job_application_form( int $job_posting_id, string $heading ): string {
+	ob_start();
+	?>
+	<div class="cc-form-section">
+		<h2 style="text-align:center;margin:0 0 1.5rem;"><?php echo esc_html( $heading ); ?></h2>
+		<div class="cc-form-wrap" data-cc-form-type="application" data-cc-endpoint="<?php echo esc_url( rest_url( 'cc/v1/applications' ) ); ?>">
+			<form class="cc-form" novalidate enctype="multipart/form-data">
+				<input type="hidden" name="jobPostingId" value="<?php echo esc_attr( $job_posting_id ); ?>" />
+				<input type="hidden" name="pageUrl" class="cc-form__page-url" value="" />
+				<input type="hidden" name="utm_source" class="cc-form__utm-source" value="" />
+				<input type="hidden" name="utm_medium" class="cc-form__utm-medium" value="" />
+				<input type="hidden" name="utm_campaign" class="cc-form__utm-campaign" value="" />
+
+				<div class="cc-field cc-honeypot" aria-hidden="true">
+					<label for="cc_application_company_<?php echo esc_attr( $job_posting_id ); ?>">Company</label>
+					<input type="text" id="cc_application_company_<?php echo esc_attr( $job_posting_id ); ?>" name="honeypot" tabindex="-1" autocomplete="off" />
+				</div>
+
+				<div class="cc-field">
+					<label for="cc_application_name_<?php echo esc_attr( $job_posting_id ); ?>">Full name <span class="cc-required">*</span></label>
+					<input type="text" id="cc_application_name_<?php echo esc_attr( $job_posting_id ); ?>" name="fullName" required maxlength="120" />
+					<p class="cc-field__error" data-field="fullName"></p>
+				</div>
+
+				<div class="cc-field-row">
+					<div class="cc-field">
+						<label for="cc_application_email_<?php echo esc_attr( $job_posting_id ); ?>">Email <span class="cc-required">*</span></label>
+						<input type="email" id="cc_application_email_<?php echo esc_attr( $job_posting_id ); ?>" name="email" required maxlength="255" />
+						<p class="cc-field__error" data-field="email"></p>
+					</div>
+					<div class="cc-field">
+						<label for="cc_application_phone_<?php echo esc_attr( $job_posting_id ); ?>">Phone <span class="cc-required">*</span></label>
+						<input type="tel" id="cc_application_phone_<?php echo esc_attr( $job_posting_id ); ?>" name="phone" required maxlength="20" />
+						<p class="cc-field__error" data-field="phone"></p>
+					</div>
+				</div>
+
+				<div class="cc-field">
+					<label for="cc_application_resume_<?php echo esc_attr( $job_posting_id ); ?>">Resume (optional &mdash; PDF, DOC or DOCX, up to 10&nbsp;MB)</label>
+					<input type="file" id="cc_application_resume_<?php echo esc_attr( $job_posting_id ); ?>" name="files[]" accept=".pdf,.doc,.docx" />
+				</div>
+
+				<div class="cc-field">
+					<label for="cc_application_message_<?php echo esc_attr( $job_posting_id ); ?>">Message</label>
+					<textarea id="cc_application_message_<?php echo esc_attr( $job_posting_id ); ?>" name="message" maxlength="2000" rows="5" placeholder="<?php esc_attr_e( 'Tell us a bit about yourself and why you\'re a good fit.', '6ft8-theme' ); ?>"></textarea>
+					<p class="cc-field__error" data-field="message"></p>
+				</div>
+
+				<div class="cc-field cc-field--checkbox">
+					<label>
+						<input type="checkbox" name="consent" value="1" required />
+						I consent to be contacted about this application. See our <a href="/privacy-policy/">Privacy Policy</a>. <span class="cc-required">*</span>
+					</label>
+					<p class="cc-field__error" data-field="consent"></p>
+				</div>
+
+				<p class="cc-form__banner" role="alert" hidden></p>
+
+				<button type="submit" class="cc-header__cta" style="background:var(--wp--preset--color--accent);color:#fff !important;border:none;cursor:pointer;">
+					<?php esc_html_e( 'Submit Application', '6ft8-theme' ); ?>
+				</button>
+			</form>
+
+			<div class="cc-form__success" hidden></div>
 		</div>
 	</div>
 	<?php

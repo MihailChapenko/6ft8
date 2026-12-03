@@ -1,13 +1,10 @@
 <?php
 /**
- * Public-facing lead submission handling (§10.1, §10.2, §17.1).
- *
- * The job-application handler (§9.8) is still a stub — the Careers
- * page/listing it would submit from doesn't exist yet in the theme, so
- * there's nowhere for it to be used. Everything else from §10.1 is
- * implemented: validation, honeypot/Turnstile, rate limiting, duplicate
- * detection (§11.4), file uploads, routing (§11.1), priority (§11.2), and
- * triggering the notification/confirmation emails.
+ * Public-facing lead submission handling (§10.1, §10.2, §17.1): validation,
+ * honeypot/Turnstile, rate limiting, duplicate detection (§11.4), file
+ * uploads, routing (§11.1), priority (§11.2), and triggering the
+ * notification/confirmation emails — for quote and contact leads
+ * (submit_lead()) and job applications (submit_application(), §9.8).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -90,12 +87,156 @@ class CC_Lead_Handler {
 	}
 
 	/**
-	 * Handles POST /wp-json/cc/v1/applications (job applications).
-	 * TODO (Phase 5+): implement once the Careers page/job listing exists
-	 * in the theme — there is nowhere to submit this from yet (§9.8).
+	 * Handles POST /wp-json/cc/v1/applications (job applications, §9.8,
+	 * §10.2). Mirrors submit_lead()'s spam/rate-limit/duplicate/upload
+	 * pipeline, but with its own field set and validation — a job
+	 * application has no service/project-type/budget/timeframe, and
+	 * `jobPostingId` is optional (empty for the "no openings" general
+	 * application state).
 	 */
 	public function submit_application( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		return new WP_Error( 'cc_not_implemented', __( 'Job applications are not implemented yet.', '6ft8-core' ), array( 'status' => 501 ) );
+		if ( ! empty( $request->get_param( 'honeypot' ) ) ) {
+			CC_Activity_Log::log( 'visitor', $this->get_client_ip(), 'spam_blocked_honeypot', 'lead', null );
+			return $this->fake_application_success_response();
+		}
+
+		if ( ! $this->verify_captcha( (string) $request->get_param( 'captchaToken' ) ) ) {
+			CC_Activity_Log::log( 'visitor', $this->get_client_ip(), 'spam_blocked_captcha', 'lead', null );
+			return $this->fake_application_success_response();
+		}
+
+		$fields = $this->collect_application_fields( $request );
+		$errors = $this->validate_application( $fields );
+
+		if ( ! empty( $errors ) ) {
+			return new WP_Error(
+				'cc_validation_failed',
+				__( 'Please check the highlighted fields.', '6ft8-core' ),
+				array(
+					'status' => 400,
+					'errors' => $errors,
+				)
+			);
+		}
+
+		$ip_hash = $this->hash_ip( $this->get_client_ip() );
+
+		if ( CC_Leads_DB::count_recent_leads_by_ip( $ip_hash, 60 ) >= 5 ) {
+			CC_Activity_Log::log( 'visitor', $this->get_client_ip(), 'rate_limit_blocked', 'lead', null );
+			return new WP_Error( 'cc_rate_limited', __( 'Too many requests. Please try again later.', '6ft8-core' ), array( 'status' => 429 ) );
+		}
+
+		$duplicate = CC_Leads_DB::find_duplicate_lead( $fields['email'], $fields['message'], 10 );
+
+		if ( $duplicate ) {
+			return $this->application_success_response( (int) $duplicate['id'], $fields['fullName'] );
+		}
+
+		$lead_id = CC_Leads_DB::insert_lead(
+			array(
+				'lead_type'     => 'job_application',
+				'priority'      => 'normal',
+				'full_name'     => $fields['fullName'],
+				'email'         => $fields['email'],
+				'phone'         => $fields['phone'],
+				// service_id doubles as the applied-to job_posting ID here
+				// (§14.4 has no dedicated column for it) — see CLAUDE.md.
+				'service_id'    => $fields['jobPostingId'] ? $fields['jobPostingId'] : null,
+				'message'       => $fields['message'],
+				'utm_source'    => self::null_if_empty( $fields['utmSource'] ),
+				'utm_medium'    => self::null_if_empty( $fields['utmMedium'] ),
+				'utm_campaign'  => self::null_if_empty( $fields['utmCampaign'] ),
+				'page_url'      => self::null_if_empty( $fields['pageUrl'] ),
+				'consent_given' => 1,
+				'consent_at'    => current_time( 'mysql' ),
+				'ip_hash'       => $ip_hash,
+			)
+		);
+
+		if ( is_wp_error( $lead_id ) ) {
+			return $lead_id;
+		}
+
+		$this->handle_file_uploads( $request, $lead_id );
+
+		CC_Activity_Log::log( 'visitor', $this->get_client_ip(), 'lead_created', 'lead', $lead_id, null, array( 'lead_type' => 'job_application' ) );
+
+		do_action( 'cc_send_staff_notification', $lead_id );
+		do_action( 'cc_send_client_confirmation', $lead_id );
+
+		return $this->application_success_response( $lead_id, $fields['fullName'] );
+	}
+
+	private function collect_application_fields( WP_REST_Request $request ): array {
+		return array(
+			'fullName'     => sanitize_text_field( (string) $request->get_param( 'fullName' ) ),
+			'email'        => sanitize_email( (string) $request->get_param( 'email' ) ),
+			'phone'        => sanitize_text_field( (string) $request->get_param( 'phone' ) ),
+			'jobPostingId' => absint( $request->get_param( 'jobPostingId' ) ),
+			'message'      => sanitize_textarea_field( (string) $request->get_param( 'message' ) ),
+			'consent'      => rest_sanitize_boolean( $request->get_param( 'consent' ) ),
+			'utmSource'    => sanitize_text_field( (string) $request->get_param( 'utm_source' ) ),
+			'utmMedium'    => sanitize_text_field( (string) $request->get_param( 'utm_medium' ) ),
+			'utmCampaign'  => sanitize_text_field( (string) $request->get_param( 'utm_campaign' ) ),
+			'pageUrl'      => esc_url_raw( (string) $request->get_param( 'pageUrl' ) ),
+		);
+	}
+
+	private function validate_application( array $fields ): array {
+		$errors = array();
+
+		$name_len = mb_strlen( $fields['fullName'] );
+		if ( $name_len < 2 || $name_len > 120 ) {
+			$errors['fullName'] = __( 'Name must be 2-120 characters.', '6ft8-core' );
+		}
+
+		if ( ! is_email( $fields['email'] ) || mb_strlen( $fields['email'] ) > 255 ) {
+			$errors['email'] = __( 'Enter a valid email address.', '6ft8-core' );
+		}
+
+		if ( ! preg_match( '/^[0-9+\-\s().]{7,20}$/', $fields['phone'] ) ) {
+			$errors['phone'] = __( 'Enter a valid phone number.', '6ft8-core' );
+		}
+
+		if ( $fields['message'] && mb_strlen( wp_strip_all_tags( $fields['message'] ) ) > 2000 ) {
+			$errors['message'] = __( 'Message must be 2000 characters or fewer.', '6ft8-core' );
+		}
+
+		if ( ! $fields['consent'] ) {
+			$errors['consent'] = __( 'Consent to be contacted is required.', '6ft8-core' );
+		}
+
+		if ( $fields['jobPostingId'] && 'job_posting' !== get_post_type( $fields['jobPostingId'] ) ) {
+			$errors['jobPostingId'] = __( 'Invalid position selected.', '6ft8-core' );
+		}
+
+		return $errors;
+	}
+
+	private function application_success_response( int $lead_id, string $name ): WP_REST_Response {
+		return new WP_REST_Response(
+			array(
+				'success' => true,
+				'leadId'  => $lead_id,
+				'message' => sprintf(
+					/* translators: %s: applicant's name */
+					__( 'Thank you, %s. We received your application and will review it shortly.', '6ft8-core' ),
+					$name
+				),
+			),
+			201
+		);
+	}
+
+	/** Honeypot/captcha failure for applications — see fake_success_response() for why this mirrors a real success. */
+	private function fake_application_success_response(): WP_REST_Response {
+		return new WP_REST_Response(
+			array(
+				'success' => true,
+				'message' => __( 'Thank you. We received your application and will review it shortly.', '6ft8-core' ),
+			),
+			201
+		);
 	}
 
 	private function collect_fields( WP_REST_Request $request, string $lead_type ): array {

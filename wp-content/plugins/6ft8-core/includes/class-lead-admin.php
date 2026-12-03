@@ -115,8 +115,13 @@ class CC_Lead_Admin {
 
 		$notes       = CC_Leads_DB::get_notes_for_lead( $lead_id );
 		$attachments = CC_Leads_DB::get_attachments_for_lead( $lead_id );
-		$service     = $lead['service_id'] ? get_the_title( (int) $lead['service_id'] ) : '';
-		$back_url    = admin_url( 'admin.php?page=cc-leads' );
+		// service_id doubles as the applied-to job_posting ID for job_application
+		// leads (§14.4 has no separate column for it) — see Non-Obvious Design Rules.
+		$service       = $lead['service_id'] ? get_the_title( (int) $lead['service_id'] ) : '';
+		$service_label = 'job_application' === $lead['lead_type']
+			? __( 'Position Applied For', '6ft8-core' )
+			: __( 'Service', '6ft8-core' );
+		$back_url      = admin_url( 'admin.php?page=cc-leads' );
 
 		$statuses   = array( 'new', 'contacted', 'site_visit', 'quoted', 'won', 'lost', 'spam', 'archived' );
 		$assignable = get_users( array( 'capability' => 'edit_cc_leads' ) );
@@ -137,7 +142,7 @@ class CC_Lead_Admin {
 					<tr><th><?php esc_html_e( 'Phone', '6ft8-core' ); ?></th><td><a href="<?php echo esc_attr( 'tel:' . $lead['phone'] ); ?>"><?php echo esc_html( $lead['phone'] ); ?></a></td></tr>
 					<tr><th><?php esc_html_e( 'Type', '6ft8-core' ); ?></th><td><?php echo esc_html( ucwords( str_replace( '_', ' ', $lead['lead_type'] ) ) ); ?></td></tr>
 					<?php if ( $service ) : ?>
-						<tr><th><?php esc_html_e( 'Service', '6ft8-core' ); ?></th><td><?php echo esc_html( $service ); ?></td></tr>
+						<tr><th><?php echo esc_html( $service_label ); ?></th><td><?php echo esc_html( $service ); ?></td></tr>
 					<?php endif; ?>
 					<?php if ( $lead['project_type'] ) : ?>
 						<tr><th><?php esc_html_e( 'Project Type', '6ft8-core' ); ?></th><td><?php echo esc_html( ucfirst( $lead['project_type'] ) ); ?></td></tr>

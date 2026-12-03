@@ -1,11 +1,11 @@
 <?php
 /**
- * Custom fields for the service and project CPTs (§14.3). Not in the
- * original §8 file list, but §23.5 ("Register custom fields") needs a home
- * and the ACF/Meta Box plugin choice (§6.3) hasn't been made yet, so this
- * registers plain post meta plus a minimal classic meta box — functional,
- * not the polished repeater UI ACF would give; swap out once that plugin
- * decision is made.
+ * Custom fields for the service, project and job_posting CPTs (§14.3). Not
+ * in the original §8 file list, but §23.5 ("Register custom fields") needs a
+ * home and the ACF/Meta Box plugin choice (§6.3) hasn't been made yet, so
+ * this registers plain post meta plus a minimal classic meta box —
+ * functional, not the polished repeater UI ACF would give; swap out once
+ * that plugin decision is made.
  *
  * Gallery and before_after_pairs (§14.3) are implemented via a small
  * wp.media()-based picker — see assets/admin/project-media.js. The service
@@ -33,6 +33,7 @@ class CC_Custom_Fields {
 		add_action( 'add_meta_boxes', array( $this, 'add_meta_boxes' ) );
 		add_action( 'save_post_service', array( $this, 'save_service_meta' ) );
 		add_action( 'save_post_project', array( $this, 'save_project_meta' ) );
+		add_action( 'save_post_job_posting', array( $this, 'save_job_posting_meta' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_media_picker' ) );
 	}
 
@@ -190,6 +191,54 @@ class CC_Custom_Fields {
 				'auth_callback' => array( __CLASS__, 'can_edit' ),
 			)
 		);
+
+		register_post_meta(
+			'job_posting',
+			'cc_location',
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => 'sanitize_text_field',
+				'auth_callback'     => array( __CLASS__, 'can_edit' ),
+			)
+		);
+
+		register_post_meta(
+			'job_posting',
+			'cc_closing_date',
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => 'sanitize_text_field',
+				'auth_callback'     => array( __CLASS__, 'can_edit' ),
+			)
+		);
+
+		register_post_meta(
+			'job_posting',
+			'cc_summary',
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'show_in_rest'      => true,
+				'sanitize_callback' => 'sanitize_textarea_field',
+				'auth_callback'     => array( __CLASS__, 'can_edit' ),
+			)
+		);
+
+		register_post_meta(
+			'job_posting',
+			'cc_is_active',
+			array(
+				'type'          => 'boolean',
+				'single'        => true,
+				'default'       => true,
+				'show_in_rest'  => true,
+				'auth_callback' => array( __CLASS__, 'can_edit' ),
+			)
+		);
 	}
 
 	public static function can_edit(): bool {
@@ -199,6 +248,7 @@ class CC_Custom_Fields {
 	public function add_meta_boxes(): void {
 		add_meta_box( 'cc_service_fields', __( '6ft8: Service Details', '6ft8-core' ), array( $this, 'render_service_meta_box' ), 'service', 'normal', 'high' );
 		add_meta_box( 'cc_project_fields', __( '6ft8: Project Details', '6ft8-core' ), array( $this, 'render_project_meta_box' ), 'project', 'normal', 'high' );
+		add_meta_box( 'cc_job_posting_fields', __( '6ft8: Job Posting Details', '6ft8-core' ), array( $this, 'render_job_posting_meta_box' ), 'job_posting', 'normal', 'high' );
 	}
 
 	public function render_service_meta_box( WP_Post $post ): void {
@@ -454,6 +504,58 @@ class CC_Custom_Fields {
 
 			update_post_meta( $post_id, 'cc_before_after_pairs', $pairs );
 		}
+	}
+
+	public function render_job_posting_meta_box( WP_Post $post ): void {
+		wp_nonce_field( 'cc_save_job_posting_meta', 'cc_job_posting_meta_nonce' );
+
+		$location      = get_post_meta( $post->ID, 'cc_location', true );
+		$closing_date  = get_post_meta( $post->ID, 'cc_closing_date', true );
+		$summary       = get_post_meta( $post->ID, 'cc_summary', true );
+		$is_active     = get_post_meta( $post->ID, 'cc_is_active', true );
+		$is_active_set = metadata_exists( 'post', $post->ID, 'cc_is_active' );
+		?>
+		<p>
+			<label for="cc_location"><strong><?php esc_html_e( 'Location', '6ft8-core' ); ?></strong></label>
+			<input type="text" id="cc_location" name="cc_location" value="<?php echo esc_attr( $location ); ?>" placeholder="Calgary, AB" style="width:100%;" />
+		</p>
+		<p>
+			<label for="cc_closing_date"><strong><?php esc_html_e( 'Closing date', '6ft8-core' ); ?></strong></label>
+			<input type="date" id="cc_closing_date" name="cc_closing_date" value="<?php echo esc_attr( $closing_date ); ?>" />
+		</p>
+		<p>
+			<label for="cc_summary"><strong><?php esc_html_e( 'Summary', '6ft8-core' ); ?></strong></label><br />
+			<textarea id="cc_summary" name="cc_summary" rows="3" style="width:100%;"><?php echo esc_textarea( $summary ); ?></textarea>
+		</p>
+		<p>
+			<label><input type="checkbox" name="cc_is_active" value="1" <?php checked( $is_active_set ? $is_active : true ); ?> /> <strong><?php esc_html_e( 'Open (accepting applications)', '6ft8-core' ); ?></strong></label>
+			<br /><span class="description"><?php esc_html_e( 'Unchecked here or automatically once the closing date has passed (cc_close_expired_job_postings) hides this posting from the Careers archive.', '6ft8-core' ); ?></span>
+		</p>
+		<?php
+	}
+
+	public function save_job_posting_meta( int $post_id ): void {
+		if ( ! isset( $_POST['cc_job_posting_meta_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['cc_job_posting_meta_nonce'] ) ), 'cc_save_job_posting_meta' ) ) {
+			return;
+		}
+
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+
+		if ( isset( $_POST['cc_location'] ) ) {
+			update_post_meta( $post_id, 'cc_location', sanitize_text_field( wp_unslash( $_POST['cc_location'] ) ) );
+		}
+
+		if ( isset( $_POST['cc_closing_date'] ) ) {
+			update_post_meta( $post_id, 'cc_closing_date', sanitize_text_field( wp_unslash( $_POST['cc_closing_date'] ) ) );
+		}
+
+		if ( isset( $_POST['cc_summary'] ) ) {
+			update_post_meta( $post_id, 'cc_summary', sanitize_textarea_field( wp_unslash( $_POST['cc_summary'] ) ) );
+		}
+
+		update_post_meta( $post_id, 'cc_is_active', ! empty( $_POST['cc_is_active'] ) );
 	}
 
 	private static function parse_faq_text( string $text ): array {

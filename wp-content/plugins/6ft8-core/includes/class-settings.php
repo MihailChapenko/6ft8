@@ -12,6 +12,7 @@ class CC_Settings {
 	public const OPTION_COMPANY   = 'cc_core_company_info';
 	public const OPTION_ROUTING   = 'cc_core_routing_table';
 	public const OPTION_RETENTION = 'cc_core_retention_policy';
+	public const OPTION_MAPS_KEY  = 'cc_core_maps_api_key';
 
 	private static ?CC_Settings $instance = null;
 
@@ -55,6 +56,16 @@ class CC_Settings {
 				'type'              => 'object',
 				'default'           => array(),
 				'sanitize_callback' => array( __CLASS__, 'sanitize_retention' ),
+				'show_in_rest'      => false,
+			)
+		);
+		register_setting(
+			'cc_core',
+			self::OPTION_MAPS_KEY,
+			array(
+				'type'              => 'string',
+				'default'           => '',
+				'sanitize_callback' => 'sanitize_text_field',
 				'show_in_rest'      => false,
 			)
 		);
@@ -139,6 +150,17 @@ class CC_Settings {
 			<?php settings_errors(); ?>
 			<form method="post" action="options.php">
 				<?php settings_fields( 'cc_core' ); ?>
+
+				<h2><?php esc_html_e( 'Integrations', '6ft8-core' ); ?></h2>
+				<table class="form-table">
+					<tr>
+						<th><label for="cc_maps_api_key"><?php esc_html_e( 'Google Maps API Key', '6ft8-core' ); ?></label></th>
+						<td>
+							<input type="text" id="cc_maps_api_key" name="<?php echo esc_attr( self::OPTION_MAPS_KEY ); ?>" value="<?php echo esc_attr( get_option( self::OPTION_MAPS_KEY, '' ) ); ?>" class="regular-text" />
+							<p class="description"><?php esc_html_e( 'Used for the Maps Embed API on the Contact page and homepage service-area map. Leave blank to fall back to a plain "Open in Maps" link card.', '6ft8-core' ); ?></p>
+						</td>
+					</tr>
+				</table>
 
 				<h2><?php esc_html_e( 'Company Info', '6ft8-core' ); ?></h2>
 				<table class="form-table">

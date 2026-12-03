@@ -4,11 +4,13 @@
  * and 'daily' cron schedules, so this registers the 15-minute and weekly
  * intervals the §18.3 table needs.
  *
- * Task callbacks are stubs for now — Phase 3/4 implement the actual work
- * (email retry, reminders, retention purges, job-posting expiry, the weekly
- * summary). `cc_send_staff_notification`/`cc_send_client_confirmation` are
- * registered in CC_Notifications, not here, since they fire synchronously on
- * submit rather than on a recurring schedule (see §18.3).
+ * `cc_retry_failed_emails` and `cc_close_expired_job_postings` have real
+ * bodies; `cc_remind_unactioned_leads`, `cc_purge_spam_leads`,
+ * `cc_anonymize_old_leads`, `cc_purge_expired_attachments`, and
+ * `cc_weekly_leads_summary` are still no-op stubs (Phase 4/5 retention work).
+ * `cc_send_staff_notification`/`cc_send_client_confirmation` are registered
+ * in CC_Notifications, not here, since they fire synchronously on submit
+ * rather than on a recurring schedule (see §18.3).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -95,8 +97,40 @@ class CC_Scheduler {
 	/** TODO (Phase 3/4): §11.4/§19 — spam older than 30 days. */
 	public static function purge_spam_leads(): void {}
 
-	/** TODO (Phase 4/5): §9.8 — close job_posting past closing_date. */
-	public static function close_expired_job_postings(): void {}
+	/**
+	 * §9.8 — flips cc_is_active to false for any open job_posting whose
+	 * cc_closing_date has passed, so it drops off the Careers archive
+	 * without an editor needing to remember to do it manually. Compares
+	 * against current_time( 'timestamp' ) (site-local), not time()/gmdate()
+	 * — see CLAUDE.md's note on created_at for why that distinction matters.
+	 */
+	public static function close_expired_job_postings(): void {
+		$today = gmdate( 'Y-m-d', current_time( 'timestamp' ) ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- current_time( 'timestamp' ) is site-local on purpose; gmdate() here only formats it, it isn't re-converting to UTC.
+
+		$postings = get_posts(
+			array(
+				'post_type'      => 'job_posting',
+				'post_status'    => 'publish',
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- small, infrequent (daily cron) table; no index pressure at this scale.
+					array(
+						'key'     => 'cc_closing_date',
+						'value'   => $today,
+						'compare' => '<',
+						'type'    => 'DATE',
+					),
+				),
+			)
+		);
+
+		foreach ( $postings as $posting_id ) {
+			if ( get_post_meta( $posting_id, 'cc_is_active', true ) ) {
+				update_post_meta( $posting_id, 'cc_is_active', false );
+				CC_Activity_Log::log( 'system', null, 'job_posting_closed', 'job_posting', $posting_id );
+			}
+		}
+	}
 
 	/** TODO (Phase 4): §19 — anonymize lost/archived leads after the retention period. */
 	public static function anonymize_old_leads(): void {}

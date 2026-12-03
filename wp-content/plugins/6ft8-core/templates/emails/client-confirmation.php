@@ -32,8 +32,11 @@ printf( esc_html__( 'Thank you for contacting %1$s. We received your request for
 
 <?php esc_html_e( 'A member of our team will contact you within 1 business day to discuss your project.', '6ft8-core' ); ?>
 
-<?php esc_html_e( 'Summary of your request:', '6ft8-core' ); ?>
 <?php
+// A closing PHP tag swallows exactly one trailing newline, so this line and
+// the printf() calls below are kept in one block with an explicit \n — see
+// staff-new-lead.php's "Description:" line for the same fix.
+echo esc_html__( "Summary of your request:\n", '6ft8-core' );
 /* translators: %s: service name */
 printf( esc_html__( "Service: %s\n", '6ft8-core' ), esc_html( $service ) );
 /* translators: %s: city */
@@ -47,5 +50,7 @@ printf( esc_html__( "Timeframe: %s\n", '6ft8-core' ), esc_html( $timeframe ) );
 printf( esc_html__( 'If your request is urgent, call us at %s.', '6ft8-core' ), esc_html( $phone ) );
 ?>
 
-<?php echo esc_html( $company_name ); ?>
-<?php echo esc_html( $licence_number ); ?> | <?php echo esc_html( $address ); ?> | <?php echo esc_html( $website ); ?>
+<?php
+echo esc_html( $company_name ) . "\n";
+echo esc_html( $licence_number ) . ' | ' . esc_html( $address ) . ' | ' . esc_html( $website );
+

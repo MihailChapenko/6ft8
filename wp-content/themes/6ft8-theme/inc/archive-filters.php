@@ -1,7 +1,8 @@
 <?php
 /**
- * Project archive filtering (§9.4: service type, project type, city, year).
- * Not in the original §8 file list — added as the home for this.
+ * Project archive filtering (§9.4: service type, project type, city, year)
+ * and job_posting archive scoping (§9.8: only open postings). Not in the
+ * original §8 file list — added as the home for this.
  *
  * Modifies the main query via pre_get_posts rather than running a second
  * WP_Query, so WordPress's own pagination keeps working untouched.
@@ -90,3 +91,35 @@ add_action(
 		wp_cache_delete( 'cc_distinct_project_years', 'cc_theme' );
 	}
 );
+
+/**
+ * Scopes the Careers archive to open postings only (§9.8). A posting counts
+ * as open if cc_is_active is explicitly true, OR the meta row doesn't exist
+ * at all (legacy postings saved before this field existed) — only an
+ * explicit false (set here by cc_close_expired_job_postings, or by an editor
+ * unchecking "Open") excludes it.
+ */
+add_action( 'pre_get_posts', 'cc_filter_job_posting_archive_query' );
+
+function cc_filter_job_posting_archive_query( WP_Query $query ): void {
+	if ( is_admin() || ! $query->is_main_query() || ! $query->is_post_type_archive( 'job_posting' ) ) {
+		return;
+	}
+
+	$query->set(
+		'meta_query', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- small CPT, no pagination concerns at this scale.
+		array(
+			'relation' => 'OR',
+			array(
+				'key'   => 'cc_is_active',
+				'value' => '1',
+			),
+			array(
+				'key'     => 'cc_is_active',
+				'compare' => 'NOT EXISTS',
+			),
+		)
+	);
+	$query->set( 'orderby', 'date' );
+	$query->set( 'order', 'DESC' );
+}

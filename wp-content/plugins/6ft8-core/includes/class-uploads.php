@@ -21,6 +21,8 @@ class CC_Uploads {
 		'jpg|jpeg' => 'image/jpeg',
 		'png'      => 'image/png',
 		'pdf'      => 'application/pdf',
+		'doc'      => 'application/msword',
+		'docx'     => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 	);
 
 	/**
@@ -123,7 +125,7 @@ class CC_Uploads {
 		$checked = wp_check_filetype_and_ext( $file['tmp_name'], $file['name'], self::ALLOWED_TYPES );
 
 		if ( empty( $checked['ext'] ) || empty( $checked['type'] ) ) {
-			return new WP_Error( 'cc_invalid_file_type', __( 'Only JPG, PNG and PDF files are allowed.', '6ft8-core' ), array( 'status' => 400 ) );
+			return new WP_Error( 'cc_invalid_file_type', __( 'Only JPG, PNG, PDF, DOC and DOCX files are allowed.', '6ft8-core' ), array( 'status' => 400 ) );
 		}
 
 		$file['type'] = $checked['type'];

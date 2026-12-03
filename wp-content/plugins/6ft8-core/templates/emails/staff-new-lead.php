@@ -43,8 +43,14 @@ printf( esc_html__( "Start: %s\n", '6ft8-core' ), esc_html( $timeframe ) );
 printf( esc_html__( "Source: %s\n", '6ft8-core' ), esc_html( $source ) );
 ?>
 
-<?php esc_html_e( 'Description:', '6ft8-core' ); ?>
-<?php echo esc_html( $description ); ?>
+<?php
+// A closing PHP tag swallows exactly one trailing newline, so a bare echo
+// here followed by another PHP block on the next line would run
+// "Description:" straight into $description with no separator — the \n
+// must be explicit.
+echo esc_html__( "Description:\n", '6ft8-core' );
+echo esc_html( $description );
+?>
 
 <?php
 /* translators: %d: number of attached files */
