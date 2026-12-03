@@ -15,11 +15,11 @@ return array(
 	'content'    => '<!-- wp:html -->
 <div class="cc-stats-bar">
 	<div>
-		<div class="cc-stats-bar__figure">[15]+</div>
+		<div class="cc-stats-bar__figure">8+</div>
 		<div class="cc-stats-bar__label">Years in Business</div>
 	</div>
 	<div>
-		<div class="cc-stats-bar__figure">[250]+</div>
+		<div class="cc-stats-bar__figure">100+</div>
 		<div class="cc-stats-bar__label">Projects Completed</div>
 	</div>
 	<div>
