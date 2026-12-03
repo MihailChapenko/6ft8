@@ -282,7 +282,7 @@ ShortPixel/Imagify.
 
 ### Visual refresh — color palette and typography
 
-*(code complete; browser re-verification pending)*
+*(code complete; browser-verified 2026-12-03 except the Lighthouse comparison)*
 
 - **Trigger**: an explicit user request to pull design inspiration from a third-party reference WordPress theme
   (ReacTheme's "Elevate" construction/renovation demo) — colors and fonts were extracted from that page's actual
@@ -320,10 +320,30 @@ ShortPixel/Imagify.
   files.
 - **Verification status**: `theme.json` JSON validity, PHPCS (42/42 clean), and a live `curl` of the rendered
   `<head>` across five page types all confirm the new color custom properties and correct `@font-face` rules —
-  zero requests to Google's servers. Contrast ratios were independently recomputed and all pass. **Not yet done**:
-  a real-browser axe-core re-run across all 15 templates, a 375px mobile reflow check (Archivo is wider than Arial
-  Black — real CLS risk, unconfirmed), and a Lighthouse CLS/FCP comparison against the baseline above — no browser
-  automation is available in this environment, so a manual QA checklist was produced instead and is pending.
+  zero requests to Google's servers. **Browser re-verification done (2026-12-03, Claude in Chrome)**: axe-core
+  4.14 across 19 public pages at both 1280px and 375px — zero violations after the fixes listed under
+  [Post-refresh browser QA](#post-refresh-browser-qa-fixes) below; the new palette itself produced no contrast
+  failures. 375px reflow: no horizontal overflow on any page, Archivo headings wrap cleanly. **Still not done**:
+  a Lighthouse CLS/FCP comparison against the Phase 6 baseline.
+
+#### Post-refresh browser QA fixes
+
+- **Critical, pre-existing since the theme's first commit: every lead form had no submit button on mobile.**
+  `.cc-header__cta` is reused as the generic button class far outside the header (form submit buttons in
+  `quote-form.php`/`contact-form.php`/the job application form, hero/footer/404 buttons), but the `max-width:
+  781px` media query hid it unscoped — so below 782px the quote, contact and job-application forms were
+  unsubmittable. Fixed by scoping the rule to `.cc-header__bar > .cc-header__cta`. See the matching
+  [Non-Obvious Design Rules](#non-obvious-design-rules) entry.
+- Social icon links (`parts/footer.html`, `patterns/contact-info.php`): visible abbreviations ("yt", "in") are now
+  `aria-hidden`, with the full network name in a `screen-reader-text` span instead of an `aria-label` that didn't
+  contain the visible text (axe `label-content-name-mismatch`). Their `href`s are still `[youtube-url]`-style
+  placeholders awaiting real profile URLs.
+- Process-step watermark numerals (`patterns/process-steps.php`): rendered via `::before { content:
+  attr(data-index) }` rather than as text — they're pure decoration (WCAG 1.4.3 exemption) at ~1.1:1 contrast;
+  `aria-hidden` alone doesn't stop axe's contrast check.
+- `templates/single-post.html`: `<main>` now wraps the post-meta header and related posts too, not just the
+  content (axe `region`).
+uced instead and is pending.
 
 **Next step**: finish Phase 6's deferred items once real hosting exists, then Phase 7 (QA, staff training, launch,
 post-launch monitoring). All code-level work through Phase 5 is done.
@@ -465,6 +485,11 @@ These come from the spec, or from bugs caught while building this, and are easy 
   `fontFace` entry with the font's real axis range as `fontWeight` fixes it — confirmed against both Google's
   generated CSS and the font binary's `fvar` table. Titillium Web is unaffected — still distributed as genuine
   per-weight static files.
+
+- **`.cc-header__cta` is the theme's generic button class, not header-only** — it's reused for form submit
+  buttons, hero/footer CTAs and 404 links. Any style meant only for the header's own CTA must be scoped
+  (`.cc-header__bar > .cc-header__cta`); an unscoped `display: none` once hid every lead form's submit button on
+  mobile.
 
 ### Leads, admin & permissions
 

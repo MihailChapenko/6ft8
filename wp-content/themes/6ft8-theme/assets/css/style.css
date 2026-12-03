@@ -175,7 +175,7 @@ body.home main {
 @media (max-width: 781px) {
 	.cc-nav { display: none; }
 	.cc-nav-toggle { display: block; }
-	.cc-header__cta { display: none; }
+	.cc-header__bar > .cc-header__cta { display: none; }
 	.cc-header__phone { display: none; }
 	.cc-nav.is-open {
 		display: flex;
@@ -545,6 +545,11 @@ body.home main {
 .cc-process__icon svg { width: 60px; height: 60px; stroke-width: 1.25; }
 
 .cc-process__title-row { position: relative; }
+
+/* Decorative watermark numeral: rendered via ::before so it is not page text (WCAG 1.4.3 decoration exemption). */
+.cc-process__index::before {
+	content: attr(data-index);
+}
 
 .cc-process__index {
 	position: absolute;

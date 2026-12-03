@@ -39,9 +39,9 @@ return array(
 			<a class="cc-learn-more" href="' . esc_url( 'https://maps.app.goo.gl/NAwMSs7Vw2RndriQ7' ) . '">Google Business Profile &rarr;</a>
 		</div>
 		<div style="display:flex;gap:0.75rem;margin-top:1rem;">
-			<a href="[facebook-url]" aria-label="Facebook" style="width:2.25rem;height:2.25rem;border-radius:50%;background:var(--wp--preset--color--charcoal);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;">f</a>
-			<a href="[instagram-url]" aria-label="Instagram" style="width:2.25rem;height:2.25rem;border-radius:50%;background:var(--wp--preset--color--charcoal);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;">ig</a>
-			<a href="[linkedin-url]" aria-label="LinkedIn" style="width:2.25rem;height:2.25rem;border-radius:50%;background:var(--wp--preset--color--charcoal);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;">in</a>
+			<a href="[facebook-url]" style="width:2.25rem;height:2.25rem;border-radius:50%;background:var(--wp--preset--color--charcoal);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;"><span aria-hidden="true">f</span><span class="screen-reader-text">Facebook</span></a>
+			<a href="[instagram-url]" style="width:2.25rem;height:2.25rem;border-radius:50%;background:var(--wp--preset--color--charcoal);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;"><span aria-hidden="true">ig</span><span class="screen-reader-text">Instagram</span></a>
+			<a href="[linkedin-url]" style="width:2.25rem;height:2.25rem;border-radius:50%;background:var(--wp--preset--color--charcoal);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;"><span aria-hidden="true">in</span><span class="screen-reader-text">LinkedIn</span></a>
 		</div>
 	</div>
 	<div style="min-height:320px;">

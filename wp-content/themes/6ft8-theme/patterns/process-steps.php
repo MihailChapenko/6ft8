@@ -22,7 +22,7 @@ return array(
 		<div class="cc-process__step">
 			<span class="cc-process__icon">' . cc_theme_icon( 'headset' ) . '</span>
 			<div class="cc-process__title-row">
-				<span class="cc-process__index">01</span>
+				<span class="cc-process__index" data-index="01" aria-hidden="true"></span>
 				<h3>Consultation</h3>
 			</div>
 			<p>We walk the site or review your plans and talk through scope, budget range and timeline.</p>
@@ -30,7 +30,7 @@ return array(
 		<div class="cc-process__step">
 			<span class="cc-process__icon">' . cc_theme_icon( 'document' ) . '</span>
 			<div class="cc-process__title-row">
-				<span class="cc-process__index">02</span>
+				<span class="cc-process__index" data-index="02" aria-hidden="true"></span>
 				<h3>Detailed Proposal</h3>
 			</div>
 			<p>You get a written quote with scope, materials and schedule &mdash; no surprise line items.</p>
@@ -38,7 +38,7 @@ return array(
 		<div class="cc-process__step">
 			<span class="cc-process__icon">' . cc_theme_icon( 'gear' ) . '</span>
 			<div class="cc-process__title-row">
-				<span class="cc-process__index">03</span>
+				<span class="cc-process__index" data-index="03" aria-hidden="true"></span>
 				<h3>Build</h3>
 			</div>
 			<p>Our crew manages the work with regular updates so you always know what stage you are at.</p>
@@ -46,7 +46,7 @@ return array(
 		<div class="cc-process__step">
 			<span class="cc-process__icon">' . cc_theme_icon( 'search' ) . '</span>
 			<div class="cc-process__title-row">
-				<span class="cc-process__index">04</span>
+				<span class="cc-process__index" data-index="04" aria-hidden="true"></span>
 				<h3>Final Inspection</h3>
 			</div>
 			<p>A walkthrough before handover confirms everything meets code and your expectations.</p>
