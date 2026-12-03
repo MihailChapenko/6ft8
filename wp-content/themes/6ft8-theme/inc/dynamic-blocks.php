@@ -327,8 +327,10 @@ function cc_render_testimonial(): string {
 /**
  * Single service page body (§9.3): hero, overview, included items, related
  * projects/testimonials (via cc_find_service_type_term()), and FAQ. The
- * process-steps and quote-cta sections are added as sibling pattern blocks
- * in templates/single-service.html, not here, since they're generic/reused.
+ * process-steps section is added as a sibling pattern block in
+ * templates/single-service.html, not here, since it's generic/reused. The
+ * final CTA is part of the global footer (parts/footer.html), not a
+ * separate pattern.
  */
 function cc_render_service_detail(): string {
 	$service = get_queried_object();

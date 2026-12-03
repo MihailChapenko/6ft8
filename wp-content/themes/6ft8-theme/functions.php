@@ -79,7 +79,7 @@ add_action(
 			array( 'label' => __( '6ft8 Sections', '6ft8-theme' ) )
 		);
 
-		$patterns = array( 'hero', 'about-intro', 'stats-bar', 'services-grid', 'why-choose-us', 'process-steps', 'faq-accordion', 'project-grid', 'service-area', 'testimonial-slider', 'quote-cta', 'quote-form', 'contact-form', 'contact-info' );
+		$patterns = array( 'hero', 'about-intro', 'stats-bar', 'services-grid', 'why-choose-us', 'process-steps', 'faq-accordion', 'project-grid', 'service-area', 'testimonial-slider', 'quote-form', 'contact-form', 'contact-info' );
 
 		foreach ( $patterns as $pattern ) {
 			$file = get_theme_file_path( "patterns/{$pattern}.php" );

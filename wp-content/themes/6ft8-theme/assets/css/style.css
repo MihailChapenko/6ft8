@@ -714,19 +714,63 @@ body.home main {
 	padding: clamp(2rem, 4vw, 3rem) clamp(1.25rem, 4vw, 3rem);
 }
 
-.cc-footer__grid {
+.cc-footer__top {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	gap: 2rem;
+	grid-template-columns: 1fr 1fr;
+	gap: 3rem;
 	padding-bottom: 2rem;
 	border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+@media (max-width: 781px) {
+	.cc-footer__top { grid-template-columns: 1fr; }
+}
+
+.cc-footer__cta {
+	position: relative;
+}
+
+/* Divider lives in the middle of .cc-footer__top's own 3rem grid gap —
+   not stacked on top of it via padding, which would double the gap. */
+.cc-footer__cta::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	right: -1.5rem;
+	width: 1px;
+	background: rgba(255, 255, 255, 0.1);
+}
+
+@media (max-width: 781px) {
+	.cc-footer__cta {
+		padding-bottom: 2rem;
+		margin-bottom: 2rem;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+	}
+
+	.cc-footer__cta::after { display: none; }
+}
+
+.cc-footer__cta h2 {
+	color: var(--wp--preset--color--white);
+	font-size: clamp(1.75rem, 4vw, 3rem);
+	font-weight: 800;
+	line-height: 1.15;
+	margin: 0;
+}
+
+.cc-footer__grid {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 2rem;
 }
 
 @media (max-width: 781px) {
 	.cc-footer__grid { grid-template-columns: 1fr; }
 }
 
-.cc-footer h2 { color: var(--wp--preset--color--white); font-size: 0.9rem; font-weight: 700; margin: 0 0 0.75rem; }
+.cc-footer h2 { color: var(--wp--preset--color--white); font-size: 1.15rem; font-weight: 700; margin: 0 0 1rem; }
 
 /* Global links default to --accent, tuned for light backgrounds (see the
    .cc-eyebrow comment above) — this dark footer needs the brighter,
@@ -739,22 +783,30 @@ body.home main {
 	color: var(--wp--preset--color--white);
 }
 
+.cc-footer p { margin: 0 0 0.5rem; }
+
+.cc-footer__email a { color: var(--wp--preset--color--body-gray-light); font-weight: 400; }
+
+.cc-footer__phone a { color: var(--wp--preset--color--white); font-size: 1.3rem; font-weight: 700; }
+
 .cc-footer__social {
 	display: flex;
 	gap: 0.75rem;
-	margin-top: 1rem;
+	margin-top: 1.5rem;
 }
 
 .cc-footer__social a {
-	width: 2.25rem;
-	height: 2.25rem;
+	width: 2.5rem;
+	height: 2.5rem;
 	border-radius: 50%;
-	background: rgba(255, 255, 255, 0.08);
+	background: var(--wp--preset--color--body-gray);
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	color: var(--wp--preset--color--white) !important;
 	text-decoration: none !important;
+	font-size: 0.85rem;
+	font-weight: 700;
 }
 
 .cc-footer__bottom {
@@ -762,20 +814,29 @@ body.home main {
 	flex-wrap: wrap;
 	justify-content: space-between;
 	gap: 1rem;
-	padding-top: 1.5rem;
+	padding-top: 2rem;
 	font-size: 0.85rem;
 }
 
 .cc-footer__bottom ul {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 1.5rem;
+	gap: 1.75rem;
 	list-style: none;
 	margin: 0;
 	padding: 0;
 }
 
-.cc-footer__bottom a { color: var(--wp--preset--color--body-gray-light); text-decoration: none; }
+.cc-footer__bottom a {
+	color: var(--wp--preset--color--body-gray-light);
+	text-decoration: none;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	font-weight: 700;
+	font-size: 0.8rem;
+}
+
+.cc-footer__bottom a:hover { color: var(--wp--preset--color--accent-on-dark); }
 
 /* Forms (quote request, contact) */
 .cc-form-section {
