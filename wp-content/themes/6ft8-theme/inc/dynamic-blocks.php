@@ -28,6 +28,64 @@ function cc_theme_icon( string $name ): string {
 	return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $path . '</svg>';
 }
 
+/**
+ * Company info from the plugin's settings (§13.4, 'cc_core_company_info'
+ * option — owned by 6ft8-core, read here by its literal key rather than via
+ * CC_Settings::OPTION_COMPANY so the theme doesn't hard-depend on the plugin
+ * class existing).
+ */
+function cc_get_company_info(): array {
+	$company = get_option( 'cc_core_company_info', array() );
+
+	return wp_parse_args(
+		is_array( $company ) ? $company : array(),
+		array(
+			'phone'   => '',
+			'email'   => '',
+			'address' => '',
+			'licence' => '',
+		)
+	);
+}
+
+function cc_get_company_address(): string {
+	$address = cc_get_company_info()['address'];
+
+	return $address ? $address : '[Address line 1], [City, Province, Postal Code]';
+}
+
+function cc_get_company_phone(): string {
+	$phone = cc_get_company_info()['phone'];
+
+	return $phone ? $phone : '[phone]';
+}
+
+function cc_get_company_email(): string {
+	$email = cc_get_company_info()['email'];
+
+	return $email ? $email : '[email]';
+}
+
+/**
+ * Google Maps embed URL (§6.4, §9.2, §9.10). No Maps API key is configured
+ * yet, so this uses the classic key-free "output=embed" iframe format rather
+ * than the official Maps Embed API (which requires a key and billing).
+ *
+ * As of testing this (2026-12-02), Google no longer renders a real
+ * interactive map for this keyless format — even for a known-real address
+ * (Google's own HQ) it degrades to a static "Open in Maps" link card rather
+ * than an embedded map canvas. It's not broken, just not what §9.2/§9.10
+ * actually want ("a map"). It still gives visitors a working link to real
+ * directions, so it's left in place as the best keyless option, but a true
+ * inline map needs either a Maps API key (swap to
+ * `https://www.google.com/maps/embed/v1/place?key=...`) or a different,
+ * genuinely-free provider (e.g. OpenStreetMap's embed, which needs
+ * lat/lng — geocoding the address into that would be the next step).
+ */
+function cc_get_maps_embed_url(): string {
+	return 'https://maps.google.com/maps?q=' . rawurlencode( cc_get_company_address() ) . '&output=embed';
+}
+
 add_action(
 	'init',
 	function () {
@@ -363,13 +421,17 @@ function cc_render_project_detail(): string {
 		return '';
 	}
 
-	$year           = get_post_meta( $project->ID, 'cc_completion_year', true );
-	$size           = get_post_meta( $project->ID, 'cc_project_size', true );
-	$duration       = get_post_meta( $project->ID, 'cc_duration', true );
-	$challenge      = get_post_meta( $project->ID, 'cc_challenge', true );
-	$solution       = get_post_meta( $project->ID, 'cc_solution', true );
-	$result         = get_post_meta( $project->ID, 'cc_result', true );
-	$testimonial_id = (int) get_post_meta( $project->ID, 'cc_client_testimonial_id', true );
+	$year             = get_post_meta( $project->ID, 'cc_completion_year', true );
+	$size             = get_post_meta( $project->ID, 'cc_project_size', true );
+	$duration         = get_post_meta( $project->ID, 'cc_duration', true );
+	$challenge        = get_post_meta( $project->ID, 'cc_challenge', true );
+	$solution         = get_post_meta( $project->ID, 'cc_solution', true );
+	$result           = get_post_meta( $project->ID, 'cc_result', true );
+	$testimonial_id   = (int) get_post_meta( $project->ID, 'cc_client_testimonial_id', true );
+	$gallery_ids      = get_post_meta( $project->ID, 'cc_gallery', true );
+	$gallery_ids      = is_array( $gallery_ids ) ? array_filter( array_map( 'absint', $gallery_ids ) ) : array();
+	$before_after_raw = get_post_meta( $project->ID, 'cc_before_after_pairs', true );
+	$before_after_raw = is_array( $before_after_raw ) ? $before_after_raw : array();
 
 	$cities   = get_the_terms( $project, 'project_city' );
 	$services = get_the_terms( $project, 'service_type' );
@@ -400,15 +462,55 @@ function cc_render_project_detail(): string {
 		</div>
 	</div>
 
-	<div style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);max-width:1280px;margin:0 auto;">
-		<p style="color:var(--wp--preset--color--body-gray);font-size:0.85rem;">
-			<?php esc_html_e( 'Project gallery — photos pending (§23.7); lightbox and before/after slider are a later Phase 2 addition.', '6ft8-theme' ); ?>
-		</p>
-		<div class="cc-project-row">
-			<div class="cc-project-card" style="aspect-ratio:3/2;"></div>
-			<div class="cc-project-card" style="aspect-ratio:3/2;"></div>
-			<div class="cc-project-card" style="aspect-ratio:3/2;"></div>
+	<?php if ( ! empty( $before_after_raw ) ) : ?>
+		<div style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem) 0;max-width:1280px;margin:0 auto;">
+			<h2 style="font-size:1.3rem;margin:0 0 1.5rem;"><?php esc_html_e( 'Before &amp; After', '6ft8-theme' ); ?></h2>
+			<div class="cc-gallery-grid">
+				<?php foreach ( $before_after_raw as $pair ) : ?>
+					<?php
+					$before_id = absint( $pair['before_id'] ?? 0 );
+					$after_id  = absint( $pair['after_id'] ?? 0 );
+					if ( ! $before_id || ! $after_id ) {
+						continue;
+					}
+					?>
+					<div>
+						<div class="cc-ba-slider">
+							<div class="cc-ba-slider__after"><?php echo wp_get_attachment_image( $after_id, 'large' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_get_attachment_image() escapes its own output. ?></div>
+							<div class="cc-ba-slider__before"><?php echo wp_get_attachment_image( $before_id, 'large' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+							<span class="cc-ba-slider__label cc-ba-slider__label--before"><?php esc_html_e( 'Before', '6ft8-theme' ); ?></span>
+							<span class="cc-ba-slider__label cc-ba-slider__label--after"><?php esc_html_e( 'After', '6ft8-theme' ); ?></span>
+							<div class="cc-ba-slider__handle"></div>
+							<input type="range" class="cc-ba-slider__input" min="0" max="100" value="50" aria-label="<?php esc_attr_e( 'Before/after comparison slider', '6ft8-theme' ); ?>" />
+						</div>
+						<?php if ( ! empty( $pair['caption'] ) ) : ?>
+							<p class="cc-ba-slider__caption"><?php echo esc_html( $pair['caption'] ); ?></p>
+						<?php endif; ?>
+					</div>
+				<?php endforeach; ?>
+			</div>
 		</div>
+	<?php endif; ?>
+
+	<div style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);max-width:1280px;margin:0 auto;">
+		<?php if ( empty( $gallery_ids ) ) : ?>
+			<p style="color:var(--wp--preset--color--body-gray);font-size:0.85rem;">
+				<?php esc_html_e( 'Project photos pending (§23.7).', '6ft8-theme' ); ?>
+			</p>
+		<?php else : ?>
+			<h2 style="font-size:1.3rem;margin:0 0 1.5rem;"><?php esc_html_e( 'Gallery', '6ft8-theme' ); ?></h2>
+			<div class="cc-gallery-grid" data-lightbox-gallery>
+				<?php foreach ( $gallery_ids as $attachment_id ) : ?>
+					<?php $full = wp_get_attachment_image_url( $attachment_id, 'large' ); ?>
+					<?php if ( ! $full ) : ?>
+						<?php continue; ?>
+					<?php endif; ?>
+					<button type="button" class="cc-lightbox-trigger" data-full="<?php echo esc_url( $full ); ?>" data-caption="<?php echo esc_attr( get_the_title( $attachment_id ) ); ?>">
+						<?php echo wp_get_attachment_image( $attachment_id, 'medium' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_get_attachment_image() escapes its own output. ?>
+					</button>
+				<?php endforeach; ?>
+			</div>
+		<?php endif; ?>
 	</div>
 
 	<?php if ( $challenge || $solution || $result ) : ?>

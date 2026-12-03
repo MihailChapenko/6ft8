@@ -1,0 +1,35 @@
+.cc-gallery-preview {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin: 0.75rem 0;
+}
+
+.cc-gallery-thumb {
+	position: relative;
+	display: inline-block;
+}
+
+.cc-gallery-thumb img {
+	display: block;
+	border: 1px solid #dcdcde;
+}
+
+.cc-gallery-remove {
+	position: absolute;
+	top: -8px;
+	right: -8px;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	border: none;
+	background: #d63638;
+	color: #fff;
+	cursor: pointer;
+	line-height: 1;
+}
+
+.cc-ba-row img {
+	display: block;
+	border: 1px solid #dcdcde;
+}

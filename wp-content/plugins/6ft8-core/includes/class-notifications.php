@@ -83,15 +83,24 @@ class CC_Notifications {
 		$timeframe = $this->format_choice( $lead['start_timeframe'] ?? '' );
 		$timeframe = $timeframe ? $timeframe : __( 'To be discussed', '6ft8-core' );
 
+		$company = wp_parse_args(
+			get_option( CC_Settings::OPTION_COMPANY, array() ),
+			array(
+				'phone'   => '[phone]',
+				'address' => '[address]',
+				'licence' => '[licence-number]',
+			)
+		);
+
 		$vars = array(
 			'name'           => $lead['full_name'],
 			'company_name'   => get_bloginfo( 'name' ),
 			'service'        => $service,
 			'city'           => $city,
 			'timeframe'      => $timeframe,
-			'phone'          => get_option( 'cc_core_company_phone', '[phone]' ),
-			'licence_number' => get_option( 'cc_core_licence_number', '[licence-number]' ),
-			'address'        => get_option( 'cc_core_company_address', '[address]' ),
+			'phone'          => $company['phone'],
+			'licence_number' => $company['licence'],
+			'address'        => $company['address'],
 			'website'        => home_url( '/' ),
 		);
 

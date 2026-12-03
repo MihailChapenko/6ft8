@@ -5,9 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Repository Status
 
 As of 2026-12-02, **Phases 0, 1, 3 and 4 are done** (local environment, the `6ft8-core` plugin foundation, lead
-capture, and the admin leads UI), **Phase 2 (theme/templates) now covers every required template** (home,
-single/archive for services and projects, single blog post, 404) **but still lacks a real gallery
-lightbox/before-after slider and a Google Maps embed**, and **Phase 5 (content population) hasn't started**. Job
+capture, and the admin leads UI), and **Phase 2 (theme/templates) is now essentially complete**, including a real
+gallery lightbox, a before/after comparison slider, and a Google Maps embed (see the caveat on that one below —
+it degrades to a link card rather than a true inline map). **Phase 5 (content population) hasn't started**. Job
 applications (§9.8) are the one deliberately deferred piece of Phase 3 — no Careers page exists yet to submit
 from. The authoritative product/design source is [`construction_website_spec.md`](construction_website_spec.md).
 All further implementation follows the structure and phased plan (§22–§24) laid out there.
@@ -24,7 +24,9 @@ All further implementation follows the structure and phased plan (§22–§24) l
 - `includes/class-post-types.php`, `class-taxonomies.php`: the 5 CPTs and 4 taxonomies from §14.1/§14.2, fully
   registered and verified (`wp post-type list` / `wp taxonomy list`).
 - `includes/class-custom-fields.php`: §14.3 service/project meta fields via plain `register_post_meta()` + a basic
-  classic meta box (not ACF — that plugin choice from §6.3 hasn't been made yet).
+  classic meta box (not ACF — that plugin choice from §6.3 hasn't been made yet). Includes a `wp.media()`-based
+  picker (`assets/admin/project-media.js`) for the project `gallery` and `before_after_pairs` fields — verified
+  the full round-trip (DOM → save → postmeta → re-render) live in a browser, not just that it saves.
 - `includes/class-leads-db.php`: all 5 custom tables (§14.4–§14.8) via `dbDelta()`, plus prepared-statement CRUD,
   filtering/sorting/search (`list_leads()`/`count_leads()`), and rate-limit/duplicate-detection lookups.
 - `includes/class-activity-log.php`: writes to `wp_cc_event_log`, called from lead submission and admin actions.
@@ -52,8 +54,17 @@ All further implementation follows the structure and phased plan (§22–§24) l
   `404.html` (with a working core search block): all built and verified live in a browser with seeded sample
   content.
 - `templates/index.html`, `page.html`: minimal fallbacks only, not deeply styled.
-- **Still not built:** the project gallery has no lightbox/before-after slider (placeholder only); the Google
-  Maps embed is a placeholder pending an API key (§6.4).
+- `assets/js/lightbox.js` + `assets/js/before-after.js` (vanilla JS, no external library — only enqueued on
+  single-project pages): a real lightbox (click/prev/next/Escape, grouped per gallery) and a before/after
+  comparison slider (native `<input type="range">` driving a `clip-path`, so it's keyboard-accessible for free).
+  `cc_render_project_detail()` renders real `cc_gallery`/`cc_before_after_pairs` data, falling back to a plain
+  "photos pending" message when a project has none yet.
+- **Google Maps**: `cc_get_maps_embed_url()` (`inc/dynamic-blocks.php`) builds the address-based embed from
+  `cc_core_company_info['address']`. No API key is configured (§6.4), so it uses the classic key-free
+  `output=embed` iframe format — but as of testing this, Google no longer renders an actual interactive map for
+  that format, even for a known-real address; it degrades to a static "Open in Maps" link card. Not a bug in
+  this code — a real inline map still needs a Maps API key (official Embed API) or a different provider (e.g.
+  OpenStreetMap, which would need geocoding the address first).
 
 **Phase 3 — Lead Capture ✅ (Quote Request + Contact; Job Application deferred):**
 - `CC_Lead_Handler::submit_lead()`: full validation (§17.1), honeypot + Turnstile (passes through when no secret
@@ -63,7 +74,8 @@ All further implementation follows the structure and phased plan (§22–§24) l
   not extension) and stores attachments in `wp-content/uploads/cc-private/` — randomized filenames, `.htaccess`
   deny-all, confirmed a direct request to an uploaded file returns `403`.
 - `CC_Notifications`: renders the real email templates and sends via `wp_mail()`, logging to `wp_cc_email_log`;
-  `retry_failed_emails` re-attempts failures.
+  `retry_failed_emails` re-attempts failures. `send_client_confirmation()` reads the real `cc_core_company_info`
+  option now (see Non-Obvious Design Rules for the bug this fixed).
 - `6ft8-theme` `patterns/quote-form.php` + `patterns/contact-form.php` + `assets/js/forms.js`: fetch-based
   submission, inline field errors, success-state swap — seeded as the live `/request-a-quote/` and `/contact/`
   pages.
@@ -79,8 +91,18 @@ All further implementation follows the structure and phased plan (§22–§24) l
   handler, not a list-table bulk action (see Non-Obvious Design Rules). Sales-role row scoping
   (`current_scope_user_id()`) is applied consistently across the list, detail view, CSV export, and every REST
   endpoint — verified live with a second test user.
-- `CC_Settings`: real fields for company info, lead routing (§11.1), and retention periods (§19) — verified a live
-  quote submission routes to a configured address instead of falling back to `admin_email`.
+- `CC_Settings`: real fields for company info (phone, email, address, licence), lead routing (§11.1), and
+  retention periods (§19) — verified a live quote submission routes to a configured address instead of falling
+  back to `admin_email`.
+
+The site's real company details are now live throughout: `cc_core_company_info` holds the actual phone
+(+1 778-814-1087), email (lewis@6ft8construction.com), and address (36 Scenic Rd NW, Calgary, AB T3L 1B1) — no
+licence number has been supplied yet, so `[licence-number]` placeholders in `parts/footer.html` and
+`patterns/faq-accordion.php` are deliberately left as-is. `patterns/contact-info.php` reads these dynamically via
+`cc_get_company_phone()`/`cc_get_company_email()`/`cc_get_company_address()` (`inc/dynamic-blocks.php`);
+`parts/header.html`/`parts/footer.html` are static block markup with no PHP execution (see the templates/parts
+PHP-doesn't-run gotcha below), so they carry the same values hardcoded. `parts/header.html` also now has a
+click-to-call phone number, which §9.2.1 calls for but was previously missing entirely.
 
 The **next implementation steps** are: **(1)** the 6 stub cron task bodies (`cc_remind_unactioned_leads`,
 `cc_purge_spam_leads`, `cc_close_expired_job_postings`, `cc_anonymize_old_leads`, `cc_purge_expired_attachments`,
@@ -125,6 +147,8 @@ wp-content/
                             # leads list table, uploads, lead handler, lead
                             # admin, notifications, REST API, scheduler,
                             # activity log, settings
+      assets/admin/         # project-media.js|css — wp.media() gallery/
+                            # before-after picker for the project edit screen
       templates/emails/     # staff-new-lead.php, client-confirmation.php
       uninstall.php
   themes/
@@ -183,6 +207,12 @@ These come from the spec, or from bugs caught while building this, and are easy 
   not `--wp--preset--color-accent`. Getting this wrong fails silently (no console error, color/font just doesn't
   apply) — this broke nearly every custom color/font in the theme once already; see the fix across
   `assets/css/style.css` and `patterns/*.php`.
+- **`CC_Notifications::send_client_confirmation()` originally read company info from the wrong option keys** —
+  flat, never-set keys (`cc_core_company_phone`, `cc_core_licence_number`, `cc_core_company_address`) instead of
+  the real `cc_core_company_info` array that `CC_Settings` actually writes to. This meant the client confirmation
+  email always sent placeholder text regardless of what was configured in Settings, with no error to surface it.
+  Fixed to read `cc_core_company_info` via `wp_parse_args()`, same pattern the theme's `cc_get_company_info()`
+  helper uses. Verified live by triggering the action and inspecting the rendered `wp_mail()` body.
 - **A `service` post has no direct relation to projects/testimonials.** `service_type` taxonomy only attaches to
   `project`/`testimonial` (§14.2), not to `service` itself. `cc_find_service_type_term()`
   (`inc/dynamic-blocks.php`) works around this by matching a service's post slug to a `service_type` term of the

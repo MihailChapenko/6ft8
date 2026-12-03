@@ -7,9 +7,10 @@
  * not the polished repeater UI ACF would give; swap out once that plugin
  * decision is made.
  *
- * Gallery, before_after_pairs and the service "icon" field (§14.3) are not
- * implemented here — they need a media-library picker UI that's out of
- * scope for this pass.
+ * Gallery and before_after_pairs (§14.3) are implemented via a small
+ * wp.media()-based picker — see assets/admin/project-media.js. The service
+ * "icon" field is still skipped (lower priority, same picker pattern would
+ * apply if needed later).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -32,6 +33,21 @@ class CC_Custom_Fields {
 		add_action( 'add_meta_boxes', array( $this, 'add_meta_boxes' ) );
 		add_action( 'save_post_service', array( $this, 'save_service_meta' ) );
 		add_action( 'save_post_project', array( $this, 'save_project_meta' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_media_picker' ) );
+	}
+
+	/**
+	 * Only loads wp.media() + our picker JS on the project edit screen —
+	 * no need to pull the whole media library UI into every admin page.
+	 */
+	public function enqueue_media_picker( string $hook ): void {
+		if ( ! in_array( $hook, array( 'post.php', 'post-new.php' ), true ) || 'project' !== get_post_type() ) {
+			return;
+		}
+
+		wp_enqueue_media();
+		wp_enqueue_script( 'cc-project-media', CC_CORE_URL . 'assets/admin/project-media.js', array(), CC_CORE_VERSION, true );
+		wp_enqueue_style( 'cc-project-media', CC_CORE_URL . 'assets/admin/project-media.css', array(), CC_CORE_VERSION );
 	}
 
 	public static function register_meta(): void {
@@ -133,6 +149,45 @@ class CC_Custom_Fields {
 				'show_in_rest'      => true,
 				'sanitize_callback' => 'absint',
 				'auth_callback'     => array( __CLASS__, 'can_edit' ),
+			)
+		);
+
+		register_post_meta(
+			'project',
+			'cc_gallery',
+			array(
+				'type'          => 'array',
+				'single'        => true,
+				'show_in_rest'  => array(
+					'schema' => array(
+						'type'  => 'array',
+						'items' => array( 'type' => 'integer' ),
+					),
+				),
+				'auth_callback' => array( __CLASS__, 'can_edit' ),
+			)
+		);
+
+		register_post_meta(
+			'project',
+			'cc_before_after_pairs',
+			array(
+				'type'          => 'array',
+				'single'        => true,
+				'show_in_rest'  => array(
+					'schema' => array(
+						'type'  => 'array',
+						'items' => array(
+							'type'       => 'object',
+							'properties' => array(
+								'before_id' => array( 'type' => 'integer' ),
+								'after_id'  => array( 'type' => 'integer' ),
+								'caption'   => array( 'type' => 'string' ),
+							),
+						),
+					),
+				),
+				'auth_callback' => array( __CLASS__, 'can_edit' ),
 			)
 		);
 	}
@@ -251,7 +306,69 @@ class CC_Custom_Fields {
 			// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 			?>
 		</p>
+
+		<?php $this->render_gallery_field( $post ); ?>
+		<?php $this->render_before_after_field( $post ); ?>
 		<?php
+	}
+
+	private function render_gallery_field( WP_Post $post ): void {
+		$ids = get_post_meta( $post->ID, 'cc_gallery', true );
+		$ids = is_array( $ids ) ? array_map( 'absint', $ids ) : array();
+		?>
+		<p><strong><?php esc_html_e( 'Gallery (§14.3)', '6ft8-core' ); ?></strong></p>
+		<input type="hidden" id="cc_gallery_ids" name="cc_gallery_ids" value="<?php echo esc_attr( implode( ',', $ids ) ); ?>" />
+		<div id="cc-gallery-preview" class="cc-gallery-preview">
+			<?php foreach ( $ids as $id ) : ?>
+				<?php echo $this->render_gallery_thumb( $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_gallery_thumb() escapes its own output. ?>
+			<?php endforeach; ?>
+		</div>
+		<p><button type="button" class="button" id="cc-gallery-add"><?php esc_html_e( 'Add Images', '6ft8-core' ); ?></button></p>
+		<?php
+	}
+
+	private function render_gallery_thumb( int $id ): string {
+		$thumb = wp_get_attachment_image( $id, 'thumbnail' );
+
+		if ( ! $thumb ) {
+			return '';
+		}
+
+		return '<span class="cc-gallery-thumb" data-id="' . esc_attr( $id ) . '">' . $thumb . '<button type="button" class="cc-gallery-remove" aria-label="' . esc_attr__( 'Remove', '6ft8-core' ) . '">&times;</button></span>';
+	}
+
+	private function render_before_after_field( WP_Post $post ): void {
+		$pairs = get_post_meta( $post->ID, 'cc_before_after_pairs', true );
+		$pairs = is_array( $pairs ) ? $pairs : array();
+		?>
+		<p><strong><?php esc_html_e( 'Before / After Pairs (§14.3)', '6ft8-core' ); ?></strong></p>
+		<div id="cc-before-after-rows">
+			<?php foreach ( array_values( $pairs ) as $index => $pair ) : ?>
+				<?php echo $this->render_before_after_row( $index, (int) ( $pair['before_id'] ?? 0 ), (int) ( $pair['after_id'] ?? 0 ), (string) ( $pair['caption'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_before_after_row() escapes its own output. ?>
+			<?php endforeach; ?>
+		</div>
+		<template id="cc-ba-row-template">
+			<?php echo $this->render_before_after_row( '__INDEX__', 0, 0, '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+		</template>
+		<p><button type="button" class="button" id="cc-ba-add-row"><?php esc_html_e( 'Add Before/After Pair', '6ft8-core' ); ?></button></p>
+		<?php
+	}
+
+	private function render_before_after_row( $index, int $before_id, int $after_id, string $caption ): string {
+		ob_start();
+		?>
+		<div class="cc-ba-row" style="display:flex;gap:0.75rem;align-items:center;margin-bottom:0.75rem;padding:0.75rem;border:1px solid #dcdcde;">
+			<input type="hidden" class="cc-ba-before-id" name="cc_before_after[<?php echo esc_attr( $index ); ?>][before_id]" value="<?php echo esc_attr( $before_id ); ?>" />
+			<input type="hidden" class="cc-ba-after-id" name="cc_before_after[<?php echo esc_attr( $index ); ?>][after_id]" value="<?php echo esc_attr( $after_id ); ?>" />
+			<span class="cc-ba-before-preview"><?php echo $before_id ? wp_get_attachment_image( $before_id, 'thumbnail' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_get_attachment_image() escapes its own output. ?></span>
+			<button type="button" class="button cc-ba-pick-before"><?php esc_html_e( 'Choose Before', '6ft8-core' ); ?></button>
+			<span class="cc-ba-after-preview"><?php echo $after_id ? wp_get_attachment_image( $after_id, 'thumbnail' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+			<button type="button" class="button cc-ba-pick-after"><?php esc_html_e( 'Choose After', '6ft8-core' ); ?></button>
+			<input type="text" name="cc_before_after[<?php echo esc_attr( $index ); ?>][caption]" value="<?php echo esc_attr( $caption ); ?>" placeholder="<?php esc_attr_e( 'Caption', '6ft8-core' ); ?>" />
+			<button type="button" class="button cc-ba-remove-row"><?php esc_html_e( 'Remove', '6ft8-core' ); ?></button>
+		</div>
+		<?php
+		return (string) ob_get_clean();
 	}
 
 	public function save_service_meta( int $post_id ): void {
@@ -310,6 +427,32 @@ class CC_Custom_Fields {
 
 		if ( isset( $_POST['cc_client_testimonial_id'] ) ) {
 			update_post_meta( $post_id, 'cc_client_testimonial_id', absint( $_POST['cc_client_testimonial_id'] ) );
+		}
+
+		if ( isset( $_POST['cc_gallery_ids'] ) ) {
+			$ids = array_filter( array_map( 'absint', explode( ',', sanitize_text_field( wp_unslash( $_POST['cc_gallery_ids'] ) ) ) ) );
+			update_post_meta( $post_id, 'cc_gallery', array_values( $ids ) );
+		}
+
+		if ( isset( $_POST['cc_before_after'] ) && is_array( $_POST['cc_before_after'] ) ) {
+			$pairs = array();
+
+			foreach ( wp_unslash( $_POST['cc_before_after'] ) as $row ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wp_unslash() applied to the whole array here; each field (before_id/after_id/caption) is individually sanitized inside the loop below.
+				$before_id = absint( $row['before_id'] ?? 0 );
+				$after_id  = absint( $row['after_id'] ?? 0 );
+
+				if ( ! $before_id && ! $after_id ) {
+					continue; // Skip empty rows (e.g. a row added then left unfilled).
+				}
+
+				$pairs[] = array(
+					'before_id' => $before_id,
+					'after_id'  => $after_id,
+					'caption'   => sanitize_text_field( $row['caption'] ?? '' ),
+				);
+			}
+
+			update_post_meta( $post_id, 'cc_before_after_pairs', $pairs );
 		}
 	}
 

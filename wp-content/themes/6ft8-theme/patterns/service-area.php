@@ -1,8 +1,9 @@
 <?php
 /**
- * Service area map + city list (§9.2 section 9). A real Google Maps embed
- * needs an API key that doesn't exist yet (§6.4/§23.9) — placeholder visual
- * until that's configured.
+ * Service area map + city list (§9.2 section 9). No Google Maps API key is
+ * configured yet (§6.4), so cc_get_maps_embed_url() (inc/dynamic-blocks.php)
+ * uses the key-free "output=embed" iframe format instead of the official
+ * Maps Embed API.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -25,8 +26,8 @@ return array(
 			<span style="border:1px solid var(--wp--preset--color--border);padding:0.4rem 0.9rem;font-size:0.9rem;">[City 4]</span>
 		</div>
 	</div>
-	<div style="min-height:320px;background:repeating-linear-gradient(45deg,#e3e3e0,#e3e3e0 10px,#ededeb 10px,#ededeb 20px);display:flex;align-items:center;justify-content:center;color:var(--wp--preset--color--body-gray);font-size:0.85rem;">
-		[Google Maps embed &mdash; pending API key, §6.4]
+	<div style="min-height:320px;">
+		<iframe src="' . esc_url( cc_get_maps_embed_url() ) . '" style="border:0;width:100%;height:320px;display:block;" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="' . esc_attr__( 'Map of our service area', '6ft8-theme' ) . '"></iframe>
 	</div>
 </div>
 <!-- /wp:html -->',

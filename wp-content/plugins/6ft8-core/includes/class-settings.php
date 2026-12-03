@@ -65,6 +65,7 @@ class CC_Settings {
 
 		return array(
 			'phone'   => sanitize_text_field( $value['phone'] ?? '' ),
+			'email'   => sanitize_email( $value['email'] ?? '' ),
 			'address' => sanitize_textarea_field( $value['address'] ?? '' ),
 			'licence' => sanitize_text_field( $value['licence'] ?? '' ),
 		);
@@ -110,6 +111,7 @@ class CC_Settings {
 			get_option( self::OPTION_COMPANY, array() ),
 			array(
 				'phone'   => '',
+				'email'   => '',
 				'address' => '',
 				'licence' => '',
 			)
@@ -143,6 +145,10 @@ class CC_Settings {
 					<tr>
 						<th><label for="cc_company_phone"><?php esc_html_e( 'Phone', '6ft8-core' ); ?></label></th>
 						<td><input type="text" id="cc_company_phone" name="<?php echo esc_attr( self::OPTION_COMPANY ); ?>[phone]" value="<?php echo esc_attr( $company['phone'] ); ?>" class="regular-text" /></td>
+					</tr>
+					<tr>
+						<th><label for="cc_company_email"><?php esc_html_e( 'Email', '6ft8-core' ); ?></label></th>
+						<td><input type="email" id="cc_company_email" name="<?php echo esc_attr( self::OPTION_COMPANY ); ?>[email]" value="<?php echo esc_attr( $company['email'] ); ?>" class="regular-text" /></td>
 					</tr>
 					<tr>
 						<th><label for="cc_company_address"><?php esc_html_e( 'Address', '6ft8-core' ); ?></label></th>

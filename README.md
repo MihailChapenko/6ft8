@@ -6,10 +6,10 @@ staff, and managed from the WordPress dashboard.
 
 **Current status:** Phases 0, 1, 3 and 4 are done — local environment, the `6ft8-core` plugin foundation, lead
 capture (Quote Request + Contact forms, job applications still deferred), and the admin leads UI. Phase 2
-(theme/templates) now covers all required templates (home, single/archive for services and projects, blog, 404),
-but still lacks a real gallery lightbox/before-after slider and a Google Maps embed. Phase 5 (content population)
-hasn't started. The single source of truth for product behaviour is the spec:
-[`construction_website_spec.md`](construction_website_spec.md).
+(theme/templates) is now essentially complete: all required templates, a real gallery lightbox, a before/after
+slider, and a Google Maps embed (which currently degrades to an "Open in Maps" link rather than a true inline
+map — see `CLAUDE.md` for why). Phase 5 (content population) hasn't started. The single source of truth for
+product behaviour is the spec: [`construction_website_spec.md`](construction_website_spec.md).
 
 ## Prerequisites
 
