@@ -55,6 +55,22 @@ add_action(
 			'cc/project-detail',
 			array( 'render_callback' => 'cc_render_project_detail' )
 		);
+		register_block_type(
+			'cc/service-archive-grid',
+			array( 'render_callback' => 'cc_render_service_archive_grid' )
+		);
+		register_block_type(
+			'cc/project-archive-grid',
+			array( 'render_callback' => 'cc_render_project_archive_grid' )
+		);
+		register_block_type(
+			'cc/related-posts',
+			array( 'render_callback' => 'cc_render_related_posts' )
+		);
+		register_block_type(
+			'cc/post-meta-header',
+			array( 'render_callback' => 'cc_render_post_meta_header' )
+		);
 	}
 );
 
@@ -448,6 +464,255 @@ function cc_render_project_detail(): string {
 			</div>
 		</div>
 	<?php endif; ?>
+	<?php
+	return (string) ob_get_clean();
+}
+
+/**
+ * Service archive grid (archive-service.html). Loops the global main query
+ * rather than running a fresh one, so WordPress's own pagination (in case
+ * the service count ever exceeds one page) keeps working untouched.
+ */
+function cc_render_service_archive_grid(): string {
+	global $wp_query;
+
+	ob_start();
+	?>
+	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1280px;margin:0 auto;">
+		<?php if ( ! $wp_query->have_posts() ) : ?>
+			<p><?php esc_html_e( 'Services will appear here once they are added in the dashboard.', '6ft8-theme' ); ?></p>
+		<?php else : ?>
+			<div class="cc-card-grid">
+				<?php
+				while ( $wp_query->have_posts() ) :
+					$wp_query->the_post();
+					?>
+					<div class="cc-card">
+						<span class="cc-card__icon"><?php echo cc_theme_icon( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static, trusted icon markup. ?></span>
+						<h3><?php the_title(); ?></h3>
+						<p><?php echo esc_html( wp_trim_words( get_the_content(), 14 ) ); ?></p>
+						<a class="cc-learn-more" href="<?php the_permalink(); ?>">
+							<?php esc_html_e( 'Learn More', '6ft8-theme' ); ?> &rarr;
+						</a>
+					</div>
+				<?php endwhile; ?>
+			</div>
+			<?php
+			the_posts_pagination(
+				array(
+					'mid_size'  => 1,
+					'prev_text' => __( '&larr; Previous', '6ft8-theme' ),
+					'next_text' => __( 'Next &rarr;', '6ft8-theme' ),
+				)
+			);
+			wp_reset_postdata();
+			?>
+		<?php endif; ?>
+	</div>
+	<?php
+	return (string) ob_get_clean();
+}
+
+/**
+ * Project archive grid + filters (§9.4). Filtering happens on the global
+ * main query via pre_get_posts (inc/archive-filters.php); this just loops
+ * it and renders the filter <select> dropdowns.
+ */
+function cc_render_project_archive_grid(): string {
+	global $wp_query;
+
+	$service_types = get_terms(
+		array(
+			'taxonomy'   => 'service_type',
+			'hide_empty' => true,
+		)
+	);
+	$project_types = get_terms(
+		array(
+			'taxonomy'   => 'project_type',
+			'hide_empty' => true,
+		)
+	);
+	$cities        = get_terms(
+		array(
+			'taxonomy'   => 'project_city',
+			'hide_empty' => true,
+		)
+	);
+	$years         = cc_get_distinct_project_years();
+
+	$current = array(
+		'service_type' => sanitize_title( wp_unslash( $_GET['service_type'] ?? '' ) ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- GET archive filter.
+		'project_type' => sanitize_title( wp_unslash( $_GET['project_type'] ?? '' ) ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		'city'         => sanitize_title( wp_unslash( $_GET['city'] ?? '' ) ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		'year'         => absint( $_GET['year'] ?? 0 ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	);
+
+	ob_start();
+	?>
+	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1280px;margin:0 auto;">
+		<form method="get" class="cc-archive-filters">
+			<?php if ( ! is_wp_error( $service_types ) && ! empty( $service_types ) ) : ?>
+				<select name="service_type" onchange="this.form.submit()">
+					<option value=""><?php esc_html_e( 'All Services', '6ft8-theme' ); ?></option>
+					<?php foreach ( $service_types as $term ) : ?>
+						<option value="<?php echo esc_attr( $term->slug ); ?>" <?php selected( $current['service_type'], $term->slug ); ?>><?php echo esc_html( $term->name ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			<?php endif; ?>
+
+			<?php if ( ! is_wp_error( $project_types ) && ! empty( $project_types ) ) : ?>
+				<select name="project_type" onchange="this.form.submit()">
+					<option value=""><?php esc_html_e( 'All Project Types', '6ft8-theme' ); ?></option>
+					<?php foreach ( $project_types as $term ) : ?>
+						<option value="<?php echo esc_attr( $term->slug ); ?>" <?php selected( $current['project_type'], $term->slug ); ?>><?php echo esc_html( $term->name ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			<?php endif; ?>
+
+			<?php if ( ! is_wp_error( $cities ) && ! empty( $cities ) ) : ?>
+				<select name="city" onchange="this.form.submit()">
+					<option value=""><?php esc_html_e( 'All Cities', '6ft8-theme' ); ?></option>
+					<?php foreach ( $cities as $term ) : ?>
+						<option value="<?php echo esc_attr( $term->slug ); ?>" <?php selected( $current['city'], $term->slug ); ?>><?php echo esc_html( $term->name ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			<?php endif; ?>
+
+			<?php if ( ! empty( $years ) ) : ?>
+				<select name="year" onchange="this.form.submit()">
+					<option value=""><?php esc_html_e( 'All Years', '6ft8-theme' ); ?></option>
+					<?php foreach ( $years as $year ) : ?>
+						<option value="<?php echo esc_attr( $year ); ?>" <?php selected( $current['year'], $year ); ?>><?php echo esc_html( $year ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			<?php endif; ?>
+
+			<noscript><button type="submit"><?php esc_html_e( 'Filter', '6ft8-theme' ); ?></button></noscript>
+			<?php if ( array_filter( $current ) ) : ?>
+				<a class="cc-learn-more" href="<?php echo esc_url( get_post_type_archive_link( 'project' ) ); ?>"><?php esc_html_e( 'Clear filters', '6ft8-theme' ); ?></a>
+			<?php endif; ?>
+		</form>
+
+		<?php if ( ! $wp_query->have_posts() ) : ?>
+			<p><?php esc_html_e( 'No projects match those filters yet.', '6ft8-theme' ); ?></p>
+		<?php else : ?>
+			<div class="cc-project-row">
+				<?php
+				while ( $wp_query->have_posts() ) :
+					$wp_query->the_post();
+					$project_cities = get_the_terms( get_the_ID(), 'project_city' );
+					?>
+					<a class="cc-project-card" href="<?php the_permalink(); ?>">
+						<div class="cc-project-card__body">
+							<?php if ( ! empty( $project_cities ) && ! is_wp_error( $project_cities ) ) : ?>
+								<span class="cc-project-card__tag"><?php echo esc_html( $project_cities[0]->name ); ?></span>
+							<?php endif; ?>
+							<h3><?php the_title(); ?></h3>
+						</div>
+					</a>
+				<?php endwhile; ?>
+			</div>
+			<?php
+			the_posts_pagination(
+				array(
+					'mid_size'  => 1,
+					'prev_text' => __( '&larr; Previous', '6ft8-theme' ),
+					'next_text' => __( 'Next &rarr;', '6ft8-theme' ),
+				)
+			);
+			wp_reset_postdata();
+			?>
+		<?php endif; ?>
+	</div>
+	<?php
+	return (string) ob_get_clean();
+}
+
+/**
+ * Related posts (§9.7) for single-post.html: latest 3 other posts sharing a
+ * category with the current post, falling back to latest-overall if the
+ * current post has no category.
+ */
+function cc_render_related_posts(): string {
+	$post_id    = get_the_ID();
+	$categories = wp_get_post_categories( $post_id );
+
+	$related = get_posts(
+		array(
+			'post_type'      => 'post',
+			'posts_per_page' => 3,
+			'post__not_in'   => array( $post_id ),
+			'category__in'   => $categories,
+		)
+	);
+
+	if ( empty( $related ) ) {
+		$related = get_posts(
+			array(
+				'post_type'      => 'post',
+				'posts_per_page' => 3,
+				'post__not_in'   => array( $post_id ),
+			)
+		);
+	}
+
+	if ( empty( $related ) ) {
+		return '';
+	}
+
+	ob_start();
+	?>
+	<div style="background:var(--wp--preset--color--off-white);padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);">
+		<div style="max-width:1280px;margin:0 auto;">
+			<span class="cc-eyebrow"><?php esc_html_e( 'Keep Reading', '6ft8-theme' ); ?></span>
+			<h2 style="font-size:clamp(1.5rem,4vw,2rem);margin:0 0 2rem;"><?php esc_html_e( 'Related Posts', '6ft8-theme' ); ?></h2>
+			<div class="cc-card-grid" style="border:none;background:transparent;">
+				<?php foreach ( $related as $related_post ) : ?>
+					<div class="cc-card" style="border:1px solid var(--wp--preset--color--border);background:var(--wp--preset--color--white);">
+						<span style="font-size:0.8rem;color:var(--wp--preset--color--body-gray);"><?php echo esc_html( get_the_date( '', $related_post ) ); ?></span>
+						<h3><?php echo esc_html( get_the_title( $related_post ) ); ?></h3>
+						<a class="cc-learn-more" href="<?php echo esc_url( get_permalink( $related_post ) ); ?>">
+							<?php esc_html_e( 'Read More', '6ft8-theme' ); ?> &rarr;
+						</a>
+					</div>
+				<?php endforeach; ?>
+			</div>
+		</div>
+	</div>
+	<?php
+	return (string) ob_get_clean();
+}
+
+/**
+ * Blog post hero (§9.7): title, categories, author, date, reading time.
+ * Reading time is word-count / 200wpm, rounded up, minimum 1 minute.
+ */
+function cc_render_post_meta_header(): string {
+	$post_id    = get_the_ID();
+	$word_count = str_word_count( wp_strip_all_tags( get_the_content( null, false, $post_id ) ) );
+	$minutes    = max( 1, (int) ceil( $word_count / 200 ) );
+	$categories = get_the_category( $post_id );
+
+	ob_start();
+	?>
+	<div class="cc-cta-banner">
+		<div style="max-width:960px;margin:0 auto;">
+			<?php if ( ! empty( $categories ) ) : ?>
+				<span class="cc-eyebrow"><?php echo esc_html( $categories[0]->name ); ?></span>
+			<?php endif; ?>
+			<h1 style="color:#fff;font-size:clamp(2rem,4vw,3rem);margin:0 0 1rem;"><?php the_title(); ?></h1>
+			<p style="color:var(--wp--preset--color--body-gray-light);font-size:0.9rem;">
+				<?php echo esc_html( get_the_author_meta( 'display_name', (int) get_post_field( 'post_author', $post_id ) ) ); ?>
+				&middot; <?php echo esc_html( get_the_date( '', $post_id ) ); ?>
+				&middot;
+				<?php
+				/* translators: %d: reading time in minutes */
+				echo esc_html( sprintf( _n( '%d min read', '%d min read', $minutes, '6ft8-theme' ), $minutes ) );
+				?>
+			</p>
+		</div>
+	</div>
 	<?php
 	return (string) ob_get_clean();
 }

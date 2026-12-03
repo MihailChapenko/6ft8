@@ -4,10 +4,11 @@ A lead-generation and credibility WordPress site for 6ft8 Construction. Visitors
 projects, read testimonials, and submit a quote request or contact message; leads are stored in MySQL, emailed to
 staff, and managed from the WordPress dashboard.
 
-**Current status:** Phase 0 (local environment) and most of Phase 1 (`6ft8-core` plugin: CPTs, taxonomies, custom
-fields, leads tables, roles, scheduled tasks) are done. Phase 2 (theme/templates) covers the homepage and the
-single-service/single-project templates; lead capture forms, the admin leads UI, and content population are not
-started yet. The single source of truth for product behaviour is the spec:
+**Current status:** Phases 0, 1, 3 and 4 are done — local environment, the `6ft8-core` plugin foundation, lead
+capture (Quote Request + Contact forms, job applications still deferred), and the admin leads UI. Phase 2
+(theme/templates) now covers all required templates (home, single/archive for services and projects, blog, 404),
+but still lacks a real gallery lightbox/before-after slider and a Google Maps embed. Phase 5 (content population)
+hasn't started. The single source of truth for product behaviour is the spec:
 [`construction_website_spec.md`](construction_website_spec.md).
 
 ## Prerequisites

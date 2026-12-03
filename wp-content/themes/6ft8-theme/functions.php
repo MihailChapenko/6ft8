@@ -10,6 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'CC_THEME_VERSION', wp_get_theme()->get( 'Version' ) );
 
 require get_theme_file_path( 'inc/dynamic-blocks.php' );
+require get_theme_file_path( 'inc/archive-filters.php' );
 
 add_action(
 	'after_setup_theme',

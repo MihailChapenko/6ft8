@@ -5,11 +5,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Repository Status
 
 As of 2026-12-02, **Phases 0, 1, 3 and 4 are done** (local environment, the `6ft8-core` plugin foundation, lead
-capture, and the admin leads UI), **Phase 2 (theme/templates) covers the homepage plus the
-single-service/single-project templates**, and **Phase 5 (content population) hasn't started**. Job applications
-(§9.8) are the one deliberately deferred piece of Phase 3 — no Careers page exists yet to submit from. The
-authoritative product/design source is [`construction_website_spec.md`](construction_website_spec.md). All further
-implementation follows the structure and phased plan (§22–§24) laid out there.
+capture, and the admin leads UI), **Phase 2 (theme/templates) now covers every required template** (home,
+single/archive for services and projects, single blog post, 404) **but still lacks a real gallery
+lightbox/before-after slider and a Google Maps embed**, and **Phase 5 (content population) hasn't started**. Job
+applications (§9.8) are the one deliberately deferred piece of Phase 3 — no Careers page exists yet to submit
+from. The authoritative product/design source is [`construction_website_spec.md`](construction_website_spec.md).
+All further implementation follows the structure and phased plan (§22–§24) laid out there.
 
 **Phase 0 — Local environment ✅:**
 - `docker-compose.yml`: MySQL 8.0 (utf8mb4) + WordPress on PHP 8.2/Apache. `wp-content/themes` and
@@ -32,21 +33,27 @@ implementation follows the structure and phased plan (§22–§24) laid out ther
   `wp cron event list`); `cc_retry_failed_emails`'s body is real (delegates to `CC_Notifications`), the other 6
   callback bodies are still no-op stubs (see Phase 5 below).
 
-**Phase 2 — Theme (`6ft8-theme`), partial:**
+**Phase 2 — Theme (`6ft8-theme`), all templates built:**
 - `theme.json`: charcoal/white/orange palette + typography tokens.
 - 11 of the 12 §9.2 Home sections as block patterns (`patterns/*.php`), each registered under the `6ft8` pattern
   category. `faq-accordion.php` is built but not used on the homepage — reserved for reuse on service pages.
-- `inc/dynamic-blocks.php`: 6 server-rendered blocks (`cc/service-cards`, `cc/project-cards`, `cc/testimonial`,
-  `cc/latest-posts`, `cc/service-detail`, `cc/project-detail`) that pull live data from the CPTs — chosen over
-  hand-authored `core/query` block markup, which is easy to get subtly wrong outside the block editor.
-  `cc_find_service_type_term()` in this file implements a slug-matching convention for relating a `service` to
-  projects/testimonials (see Non-Obvious Design Rules).
-- `templates/front-page.html`, `single-service.html`, `single-project.html`: built and verified live in a browser
-  (desktop + mobile) with seeded sample content.
+- `inc/dynamic-blocks.php`: 10 server-rendered blocks (`cc/service-cards`, `cc/project-cards`, `cc/testimonial`,
+  `cc/latest-posts`, `cc/service-detail`, `cc/project-detail`, `cc/service-archive-grid`,
+  `cc/project-archive-grid`, `cc/related-posts`, `cc/post-meta-header`) that pull live data from the CPTs —
+  chosen over hand-authored `core/query` block markup, which is easy to get subtly wrong outside the block
+  editor. `cc_find_service_type_term()` in this file implements a slug-matching convention for relating a
+  `service` to projects/testimonials (see Non-Obvious Design Rules).
+- `inc/archive-filters.php` (new, not in the original §8 list): filters the project archive's main query via
+  `pre_get_posts` (service type/project type/city/year, §9.4) rather than running a second `WP_Query`, so
+  WordPress's own pagination keeps working. The distinct-years lookup for the filter dropdown is cached
+  (`wp_cache_*`, invalidated on `save_post_project`).
+- `templates/front-page.html`, `single-service.html`, `single-project.html`, `archive-service.html`,
+  `archive-project.html` (with working filters), `single-post.html` (byline + reading time + related posts),
+  `404.html` (with a working core search block): all built and verified live in a browser with seeded sample
+  content.
 - `templates/index.html`, `page.html`: minimal fallbacks only, not deeply styled.
-- **Not built yet:** `archive-service.html`, `archive-project.html`, `single-post.html`, `404.html`; the project
-  gallery has no lightbox/before-after slider (placeholder only); Google Maps embed is a placeholder pending an
-  API key.
+- **Still not built:** the project gallery has no lightbox/before-after slider (placeholder only); the Google
+  Maps embed is a placeholder pending an API key (§6.4).
 
 **Phase 3 — Lead Capture ✅ (Quote Request + Contact; Job Application deferred):**
 - `CC_Lead_Handler::submit_lead()`: full validation (§17.1), honeypot + Turnstile (passes through when no secret
@@ -77,8 +84,8 @@ implementation follows the structure and phased plan (§22–§24) laid out ther
 
 The **next implementation steps** are: **(1)** the 6 stub cron task bodies (`cc_remind_unactioned_leads`,
 `cc_purge_spam_leads`, `cc_close_expired_job_postings`, `cc_anonymize_old_leads`, `cc_purge_expired_attachments`,
-`cc_weekly_leads_summary`); **(2)** the remaining Phase 2 theme templates (`archive-service.html`,
-`archive-project.html`, `single-post.html`, `404.html`); **(3)** Phase 5 content population.
+`cc_weekly_leads_summary`); **(2)** the project gallery lightbox/before-after slider and a real Google Maps
+embed; **(3)** Phase 5 content population.
 
 ## Workflow Tooling
 
@@ -125,8 +132,10 @@ wp-content/
       theme.json
       functions.php
       inc/dynamic-blocks.php   # not in the original §8 file list — added
-                                # as the home for server-rendered blocks
-      templates/            # front-page, single-service, single-project, ...
+      inc/archive-filters.php # as the home for server-rendered blocks and
+                                # project-archive query filtering
+      templates/            # front-page, single/archive for service and
+                            # project, single-post, index, page, 404
       parts/                # header, footer
       patterns/             # one file per reusable Home section
       assets/css|js/
@@ -163,6 +172,13 @@ above.
 
 These come from the spec, or from bugs caught while building this, and are easy to get wrong:
 
+- **The archive-template dynamic blocks (`cc/service-archive-grid`, `cc/project-archive-grid`) loop the global
+  `$wp_query` (`global $wp_query; while ( $wp_query->have_posts() ) { $wp_query->the_post(); ... }`), not a fresh
+  `get_posts()` call** — unlike every other render-callback in `inc/dynamic-blocks.php`. This is required so
+  WordPress's own pagination and `pre_get_posts` filtering (`inc/archive-filters.php`) keep working; running a
+  second query here would silently return the right posts but break both. `cc_filter_project_archive_query()`
+  guards with `$query->is_main_query() && $query->is_post_type_archive( 'project' )` for the same reason — an
+  unguarded `pre_get_posts` hook would also filter unrelated queries (widgets, REST, admin lists).
 - **theme.json custom properties use a double hyphen between category and slug** — `--wp--preset--color--accent`,
   not `--wp--preset--color-accent`. Getting this wrong fails silently (no console error, color/font just doesn't
   apply) — this broke nearly every custom color/font in the theme once already; see the fix across
