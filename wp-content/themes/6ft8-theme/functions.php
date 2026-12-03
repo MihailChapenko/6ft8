@@ -63,6 +63,11 @@ add_action(
 			wp_enqueue_script( '6ft8-theme-lightbox', get_theme_file_uri( 'assets/js/lightbox.js' ), array(), cc_theme_asset_version( 'assets/js/lightbox.js' ), true );
 			wp_enqueue_script( '6ft8-theme-before-after', get_theme_file_uri( 'assets/js/before-after.js' ), array(), cc_theme_asset_version( 'assets/js/before-after.js' ), true );
 		}
+
+		// Only the homepage uses the Approach/Experience/Guarantee tab switcher.
+		if ( is_front_page() ) {
+			wp_enqueue_script( '6ft8-theme-about-tabs', get_theme_file_uri( 'assets/js/about-tabs.js' ), array(), cc_theme_asset_version( 'assets/js/about-tabs.js' ), true );
+		}
 	}
 );
 
@@ -74,7 +79,7 @@ add_action(
 			array( 'label' => __( '6ft8 Sections', '6ft8-theme' ) )
 		);
 
-		$patterns = array( 'hero', 'stats-bar', 'services-grid', 'why-choose-us', 'process-steps', 'faq-accordion', 'project-grid', 'service-area', 'latest-news', 'testimonial-slider', 'quote-cta', 'quote-form', 'contact-form', 'contact-info' );
+		$patterns = array( 'hero', 'about-intro', 'stats-bar', 'services-grid', 'why-choose-us', 'process-steps', 'faq-accordion', 'project-grid', 'service-area', 'latest-news', 'testimonial-slider', 'quote-cta', 'quote-form', 'contact-form', 'contact-info' );
 
 		foreach ( $patterns as $pattern ) {
 			$file = get_theme_file_path( "patterns/{$pattern}.php" );

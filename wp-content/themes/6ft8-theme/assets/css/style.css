@@ -341,6 +341,64 @@ body.home main {
 	text-decoration: none;
 }
 
+/* Homepage "About" intro — reuses the same watermark-heading treatment and
+   sourced values as the process timeline below (same underlying reference
+   widget, different content), see cc-process-intro for the source notes. */
+.cc-about-heading {
+	position: relative;
+	z-index: 1;
+}
+
+.cc-about-heading::before {
+	content: "Trust";
+	position: absolute;
+	top: -20px;
+	left: 0;
+	font-family: var(--wp--preset--font-family--body);
+	font-weight: 700;
+	font-size: 60px;
+	line-height: 60px;
+	text-transform: uppercase;
+	color: rgba(12, 10, 10, 0.06);
+	z-index: -1;
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+/* Tab switcher — button-group visual (dark fill = active, outlined = inactive)
+   is our own approximation; the reference's exact tab-button CSS wasn't
+   locatable in its own stylesheet, only the underlying Elementor tabs
+   library defaults, which don't produce this look on their own. */
+.cc-tabs__nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-bottom: 1.5rem;
+}
+
+.cc-tabs__btn {
+	background: var(--wp--preset--color--white);
+	border: 1px solid var(--wp--preset--color--border);
+	color: var(--wp--preset--color--charcoal);
+	font-weight: 700;
+	font-size: 0.9rem;
+	padding: 0.85rem 1.5rem;
+	cursor: pointer;
+	transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.cc-tabs__btn:hover { border-color: var(--wp--preset--color--charcoal); }
+
+.cc-tabs__btn.is-active {
+	background: var(--wp--preset--color--charcoal);
+	border-color: var(--wp--preset--color--charcoal);
+	color: var(--wp--preset--color--white);
+}
+
+.cc-tabs__panel { display: none; }
+
+.cc-tabs__panel.is-active { display: block; }
+
 /* Process timeline */
 .cc-process-intro {
 	position: relative;
