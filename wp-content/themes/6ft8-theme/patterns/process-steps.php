@@ -12,7 +12,7 @@ return array(
 	'title'      => __( 'Process Steps', '6ft8-theme' ),
 	'categories' => array( '6ft8' ),
 	'content'    => '<!-- wp:html -->
-<div style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);max-width:1280px;margin:0 auto;overflow:hidden;">
+<div style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);max-width:1330px;margin:0 auto;overflow:hidden;">
 	<div class="cc-process-intro">
 		<span class="cc-eyebrow">How It Works</span>
 		<h2 style="font-size:clamp(1.75rem,4vw,3rem);line-height:1.2;font-weight:600;text-transform:capitalize;margin:0;">A Straightforward Process</h2>

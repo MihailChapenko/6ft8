@@ -177,7 +177,7 @@ function cc_render_service_cards(): string {
 
 	ob_start();
 	?>
-	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1280px;margin:0 auto;">
+	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1330px;margin:0 auto;">
 		<?php if ( empty( $services ) ) : ?>
 			<p><?php esc_html_e( 'Services will appear here once they are added in the dashboard.', '6ft8-theme' ); ?></p>
 		<?php else : ?>
@@ -212,7 +212,7 @@ function cc_render_project_cards(): string {
 	ob_start();
 	?>
 	<div style="background:var(--wp--preset--color--charcoal-darker);padding:0 clamp(1.25rem,4vw,3rem);">
-	<div style="max-width:1280px;margin:0 auto;">
+	<div style="max-width:1330px;margin:0 auto;">
 		<?php if ( empty( $projects ) ) : ?>
 			<p style="color:#fff;"><?php esc_html_e( 'Projects will appear here once they are published.', '6ft8-theme' ); ?></p>
 		<?php else : ?>
@@ -334,7 +334,7 @@ function cc_render_latest_posts(): string {
 
 	ob_start();
 	?>
-	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1280px;margin:0 auto;">
+	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1330px;margin:0 auto;">
 		<?php if ( empty( $posts ) ) : ?>
 			<p><?php esc_html_e( 'Blog posts will appear here once they are published.', '6ft8-theme' ); ?></p>
 		<?php else : ?>
@@ -412,7 +412,7 @@ function cc_render_service_detail(): string {
 	ob_start();
 	?>
 	<div class="cc-cta-banner">
-		<div style="max-width:1280px;margin:0 auto;">
+		<div style="max-width:1330px;margin:0 auto;">
 			<span class="cc-eyebrow"><?php esc_html_e( 'Service', '6ft8-theme' ); ?></span>
 			<h1 style="color:#fff;font-size:clamp(2rem,4vw,3rem);margin:0 0 1rem;"><?php echo esc_html( get_the_title( $service ) ); ?></h1>
 			<?php if ( $short_description ) : ?>
@@ -436,7 +436,7 @@ function cc_render_service_detail(): string {
 
 	<?php if ( ! empty( $related_projects ) ) : ?>
 		<div class="cc-dark-section" style="background:var(--wp--preset--color--charcoal-darker);padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);">
-			<div style="max-width:1280px;margin:0 auto;">
+			<div style="max-width:1330px;margin:0 auto;">
 				<span class="cc-eyebrow"><?php esc_html_e( 'Related Work', '6ft8-theme' ); ?></span>
 				<h2 style="color:#fff;font-size:clamp(1.5rem,4vw,2rem);margin:0 0 2rem;"><?php esc_html_e( 'Projects Like This One', '6ft8-theme' ); ?></h2>
 				<div class="cc-project-row">
@@ -512,7 +512,7 @@ function cc_render_project_detail(): string {
 	ob_start();
 	?>
 	<div class="cc-cta-banner">
-		<div style="max-width:1280px;margin:0 auto;">
+		<div style="max-width:1330px;margin:0 auto;">
 			<span class="cc-eyebrow"><?php esc_html_e( 'Project', '6ft8-theme' ); ?></span>
 			<h1 style="color:#fff;font-size:clamp(2rem,4vw,3rem);margin:0 0 1.5rem;"><?php echo esc_html( get_the_title( $project ) ); ?></h1>
 			<div style="display:flex;flex-wrap:wrap;gap:2rem;">
@@ -533,7 +533,7 @@ function cc_render_project_detail(): string {
 	</div>
 
 	<?php if ( ! empty( $before_after_raw ) ) : ?>
-		<div style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem) 0;max-width:1280px;margin:0 auto;">
+		<div style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem) 0;max-width:1330px;margin:0 auto;">
 			<h2 style="font-size:1.3rem;margin:0 0 1.5rem;"><?php esc_html_e( 'Before &amp; After', '6ft8-theme' ); ?></h2>
 			<div class="cc-gallery-grid">
 				<?php foreach ( $before_after_raw as $pair ) : ?>
@@ -562,7 +562,7 @@ function cc_render_project_detail(): string {
 		</div>
 	<?php endif; ?>
 
-	<div style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);max-width:1280px;margin:0 auto;">
+	<div style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);max-width:1330px;margin:0 auto;">
 		<?php if ( empty( $gallery_ids ) ) : ?>
 			<p style="color:var(--wp--preset--color--body-gray);font-size:0.85rem;">
 				<?php esc_html_e( 'Project photos pending (§23.7).', '6ft8-theme' ); ?>
@@ -630,7 +630,7 @@ function cc_render_project_detail(): string {
 	<?php endif; ?>
 
 	<?php if ( $prev || $next ) : ?>
-		<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1280px;margin:0 auto;display:flex;justify-content:space-between;gap:1rem;border-top:1px solid var(--wp--preset--color--border);padding-top:2rem;">
+		<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1330px;margin:0 auto;display:flex;justify-content:space-between;gap:1rem;border-top:1px solid var(--wp--preset--color--border);padding-top:2rem;">
 			<div>
 				<?php if ( $prev ) : ?>
 					<a class="cc-learn-more" href="<?php echo esc_url( get_permalink( $prev ) ); ?>">&larr; <?php echo esc_html( get_the_title( $prev ) ); ?></a>
@@ -657,7 +657,7 @@ function cc_render_service_archive_grid(): string {
 
 	ob_start();
 	?>
-	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1280px;margin:0 auto;">
+	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1330px;margin:0 auto;">
 		<?php if ( ! $wp_query->have_posts() ) : ?>
 			<p><?php esc_html_e( 'Services will appear here once they are added in the dashboard.', '6ft8-theme' ); ?></p>
 		<?php else : ?>
@@ -730,7 +730,7 @@ function cc_render_project_archive_grid(): string {
 
 	ob_start();
 	?>
-	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1280px;margin:0 auto;">
+	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1330px;margin:0 auto;">
 		<form method="get" class="cc-archive-filters">
 			<?php if ( ! is_wp_error( $service_types ) && ! empty( $service_types ) ) : ?>
 				<label class="screen-reader-text" for="cc-filter-service-type"><?php esc_html_e( 'Filter by service', '6ft8-theme' ); ?></label>
@@ -849,7 +849,7 @@ function cc_render_related_posts(): string {
 	ob_start();
 	?>
 	<div style="background:var(--wp--preset--color--off-white);padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);">
-		<div style="max-width:1280px;margin:0 auto;">
+		<div style="max-width:1330px;margin:0 auto;">
 			<span class="cc-eyebrow"><?php esc_html_e( 'Keep Reading', '6ft8-theme' ); ?></span>
 			<h2 style="font-size:clamp(1.5rem,4vw,2rem);margin:0 0 2rem;"><?php esc_html_e( 'Related Posts', '6ft8-theme' ); ?></h2>
 			<div class="cc-card-grid" style="border:none;background:transparent;">
@@ -919,7 +919,7 @@ function cc_render_job_archive_grid(): string {
 
 	ob_start();
 	?>
-	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1280px;margin:0 auto;">
+	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1330px;margin:0 auto;">
 		<?php if ( ! $has_postings ) : ?>
 			<p><?php esc_html_e( 'There are no open positions right now, but we\'re always glad to hear from people who want to join the team. Send us a general application below.', '6ft8-theme' ); ?></p>
 		<?php else : ?>
@@ -995,7 +995,7 @@ function cc_render_job_detail(): string {
 	ob_start();
 	?>
 	<div class="cc-cta-banner">
-		<div style="max-width:1280px;margin:0 auto;">
+		<div style="max-width:1330px;margin:0 auto;">
 			<span class="cc-eyebrow"><?php esc_html_e( 'Careers', '6ft8-theme' ); ?></span>
 			<h1 style="color:#fff;font-size:clamp(2rem,4vw,3rem);margin:0 0 1.5rem;"><?php echo esc_html( get_the_title( $job ) ); ?></h1>
 			<div style="display:flex;flex-wrap:wrap;gap:2rem;">
@@ -1124,7 +1124,7 @@ function cc_render_team_grid(): string {
 
 	ob_start();
 	?>
-	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1280px;margin:0 auto;">
+	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1330px;margin:0 auto;">
 		<?php if ( empty( $members ) ) : ?>
 			<p><?php esc_html_e( 'Team bios will appear here once they are added in the dashboard.', '6ft8-theme' ); ?></p>
 		<?php else : ?>

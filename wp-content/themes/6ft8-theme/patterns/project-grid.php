@@ -16,7 +16,7 @@ return array(
 	'categories' => array( '6ft8' ),
 	'content'    => '<!-- wp:html -->
 <div class="cc-dark-section" style="background:var(--wp--preset--color--charcoal-darker);padding-top:clamp(3rem,6vw,5rem);">
-	<div style="padding:0 clamp(1.25rem,4vw,3rem);max-width:1280px;margin:0 auto 2.5rem;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;">
+	<div style="padding:0 clamp(1.25rem,4vw,3rem);max-width:1330px;margin:0 auto 2.5rem;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;">
 		<div>
 			<span class="cc-eyebrow">Our Work</span>
 			<h2 style="color:#fff;font-size:clamp(1.75rem,4vw,2.5rem);margin:0;">Recent Projects</h2>
