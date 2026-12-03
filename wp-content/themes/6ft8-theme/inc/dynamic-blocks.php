@@ -106,10 +106,6 @@ add_action(
 			array( 'render_callback' => 'cc_render_testimonial' )
 		);
 		register_block_type(
-			'cc/latest-posts',
-			array( 'render_callback' => 'cc_render_latest_posts' )
-		);
-		register_block_type(
 			'cc/service-detail',
 			array( 'render_callback' => 'cc_render_service_detail' )
 		);
@@ -321,42 +317,6 @@ function cc_render_testimonial(): string {
 					<blockquote><?php esc_html_e( 'The 6ft8 team was professional from the first site visit through final walkthrough. Clear communication and quality work throughout.', '6ft8-theme' ); ?></blockquote>
 					<cite><?php esc_html_e( 'A. Smith, Homeowner', '6ft8-theme' ); ?></cite>
 				</div>
-			</div>
-		<?php endif; ?>
-	</div>
-	<?php
-	return (string) ob_get_clean();
-}
-
-function cc_render_latest_posts(): string {
-	$posts = get_posts(
-		array(
-			'post_type'      => 'post',
-			'posts_per_page' => 3,
-			'orderby'        => 'date',
-			'order'          => 'DESC',
-		)
-	);
-
-	ob_start();
-	?>
-	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1330px;margin:0 auto;">
-		<?php if ( empty( $posts ) ) : ?>
-			<p><?php esc_html_e( 'Blog posts will appear here once they are published.', '6ft8-theme' ); ?></p>
-		<?php else : ?>
-			<div class="cc-card-grid" style="border:none;background:transparent;">
-				<?php foreach ( $posts as $post ) : ?>
-					<div class="cc-card" style="border:1px solid var(--wp--preset--color--border);">
-						<span style="font-size:0.8rem;color:var(--wp--preset--color--body-gray);">
-							<?php echo esc_html( get_the_date( '', $post ) ); ?>
-						</span>
-						<h3><?php echo esc_html( get_the_title( $post ) ); ?></h3>
-						<p><?php echo esc_html( wp_trim_words( $post->post_content, 16 ) ); ?></p>
-						<a class="cc-learn-more" href="<?php echo esc_url( get_permalink( $post ) ); ?>">
-							<?php esc_html_e( 'Read More', '6ft8-theme' ); ?> &rarr;
-						</a>
-					</div>
-				<?php endforeach; ?>
 			</div>
 		<?php endif; ?>
 	</div>
