@@ -4,10 +4,7 @@
  * and 'daily' cron schedules, so this registers the 15-minute and weekly
  * intervals the §18.3 table needs.
  *
- * `cc_retry_failed_emails` and `cc_close_expired_job_postings` have real
- * bodies; `cc_remind_unactioned_leads`, `cc_purge_spam_leads`,
- * `cc_anonymize_old_leads`, `cc_purge_expired_attachments`, and
- * `cc_weekly_leads_summary` are still no-op stubs (Phase 4/5 retention work).
+ * All 7 recurring callback bodies are now implemented.
  * `cc_send_staff_notification`/`cc_send_client_confirmation` are registered
  * in CC_Notifications, not here, since they fire synchronously on submit
  * rather than on a recurring schedule (see §18.3).
@@ -91,11 +88,44 @@ class CC_Scheduler {
 		}
 	}
 
-	/** TODO (Phase 3/4): §11.3 — leads with status = new after 24h. */
-	public static function remind_unactioned_leads(): void {}
+	/**
+	 * §11.3 — leads with status = new after 24h get a reminder email to
+	 * their assignee (or admin). CC_Leads_DB::has_event() guards against
+	 * re-sending every hour for the same still-unactioned lead — there's no
+	 * dedicated "reminder sent" column, the event log already records it.
+	 */
+	public static function remind_unactioned_leads(): void {
+		$cutoff = gmdate( 'Y-m-d H:i:s', current_time( 'timestamp' ) - DAY_IN_SECONDS ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- intentional, not a disguised time(); see CLAUDE.md's note on created_at being site-local.
 
-	/** TODO (Phase 3/4): §11.4/§19 — spam older than 30 days. */
-	public static function purge_spam_leads(): void {}
+		foreach ( CC_Leads_DB::get_unactioned_lead_ids( $cutoff ) as $lead_id ) {
+			if ( CC_Leads_DB::has_event( 'lead', $lead_id, 'lead_reminder_sent' ) ) {
+				continue;
+			}
+
+			CC_Notifications::instance()->send_unactioned_reminder( $lead_id );
+			CC_Activity_Log::log( 'system', null, 'lead_reminder_sent', 'lead', $lead_id );
+		}
+	}
+
+	/**
+	 * §11.4/§19 — spam is kept for `spam_days` (default 30) then permanently
+	 * deleted, including its attachment files — unlike the admin "delete"
+	 * bulk action (soft-delete to `archived`), this is a real retention
+	 * purge, so a hard delete is correct here (see Non-Obvious Design Rules).
+	 */
+	public static function purge_spam_leads(): void {
+		$retention = wp_parse_args( get_option( CC_Settings::OPTION_RETENTION, array() ), array( 'spam_days' => 30 ) );
+		$cutoff    = gmdate( 'Y-m-d H:i:s', current_time( 'timestamp' ) - ( (int) $retention['spam_days'] * DAY_IN_SECONDS ) ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- intentional, not a disguised time().
+
+		foreach ( CC_Leads_DB::get_spam_lead_ids_older_than( $cutoff ) as $lead_id ) {
+			foreach ( CC_Leads_DB::get_attachments_for_lead( $lead_id ) as $attachment ) {
+				CC_Uploads::delete_stored_file( $attachment['stored_path'] );
+			}
+
+			CC_Leads_DB::delete_lead( $lead_id );
+			CC_Activity_Log::log( 'system', null, 'lead_purged_spam', 'lead', $lead_id );
+		}
+	}
 
 	/**
 	 * §9.8 — flips cc_is_active to false for any open job_posting whose
@@ -132,12 +162,43 @@ class CC_Scheduler {
 		}
 	}
 
-	/** TODO (Phase 4): §19 — anonymize lost/archived leads after the retention period. */
-	public static function anonymize_old_leads(): void {}
+	/**
+	 * §19 — lost/archived leads are anonymized (PII cleared, row kept) after
+	 * `lead_anonymize_months` (default 24). The row survives so
+	 * wp_cc_lead_notes/wp_cc_event_log keep a valid reference — see
+	 * CC_Leads_DB::anonymize_lead().
+	 */
+	public static function anonymize_old_leads(): void {
+		$retention = wp_parse_args( get_option( CC_Settings::OPTION_RETENTION, array() ), array( 'lead_anonymize_months' => 24 ) );
+		// A month is approximated as 30 days — no calendar-aware "N months
+		// ago" helper exists elsewhere in this codebase, and exact day-level
+		// precision isn't material for a retention cutoff measured in months.
+		$cutoff = gmdate( 'Y-m-d H:i:s', current_time( 'timestamp' ) - ( (int) $retention['lead_anonymize_months'] * 30 * DAY_IN_SECONDS ) ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- intentional, not a disguised time().
 
-	/** TODO (Phase 4): §19 — delete attachments after the retention period unless the lead is won. */
-	public static function purge_expired_attachments(): void {}
+		foreach ( CC_Leads_DB::get_leads_to_anonymize( $cutoff ) as $lead_id ) {
+			CC_Leads_DB::anonymize_lead( $lead_id );
+			CC_Activity_Log::log( 'system', null, 'lead_anonymized', 'lead', $lead_id );
+		}
+	}
 
-	/** TODO (Phase 4): §18.2 — weekly summary email to the owner. */
-	public static function send_weekly_leads_summary(): void {}
+	/**
+	 * §19 — attachments are deleted after `attachment_months` (default 12)
+	 * unless the lead was won. Deletes the file from disk and the DB row;
+	 * the lead itself is untouched.
+	 */
+	public static function purge_expired_attachments(): void {
+		$retention = wp_parse_args( get_option( CC_Settings::OPTION_RETENTION, array() ), array( 'attachment_months' => 12 ) );
+		$cutoff    = gmdate( 'Y-m-d H:i:s', current_time( 'timestamp' ) - ( (int) $retention['attachment_months'] * 30 * DAY_IN_SECONDS ) ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- intentional, not a disguised time().
+
+		foreach ( CC_Leads_DB::get_expired_attachments( $cutoff ) as $attachment ) {
+			CC_Uploads::delete_stored_file( $attachment['stored_path'] );
+			CC_Leads_DB::delete_attachment( (int) $attachment['id'] );
+			CC_Activity_Log::log( 'system', null, 'attachment_purged', 'lead', (int) $attachment['lead_id'] );
+		}
+	}
+
+	/** §18.2 — weekly summary email to the owner, Monday 8:00 local per §18.3 (best-effort; actual run time depends on cron traffic, see §18.3's server-cron recommendation). */
+	public static function send_weekly_leads_summary(): void {
+		CC_Notifications::instance()->send_weekly_summary();
+	}
 }

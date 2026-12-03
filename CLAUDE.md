@@ -17,7 +17,7 @@ structure and phased plan (§22–§24) laid out there.
   `wp-content/plugins` are bind-mounted from this repo; WordPress core itself lives only in the `wp_core` Docker
   volume and is never checked in.
 - `composer.json` / `phpcs.xml.dist`: PHPCS + WPCS, scoped to `wp-content/plugins/6ft8-core` and
-  `wp-content/themes/6ft8-theme`. Runs clean across all 32 PHP files as of the last check.
+  `wp-content/themes/6ft8-theme`. Runs clean across all 38 PHP files as of the last check.
 - `.env.example`, `.gitignore`, `.editorconfig`, `README.md`.
 
 **Phase 1 — `6ft8-core` plugin foundation ✅:**
@@ -32,8 +32,8 @@ structure and phased plan (§22–§24) laid out there.
 - `includes/class-activity-log.php`: writes to `wp_cc_event_log`, called from lead submission and admin actions.
 - Sales role (`cc_sales`) + `edit_cc_leads` capability: created on plugin activation (§13.5).
 - `includes/class-scheduler.php`: all 7 recurring background tasks (§18) are correctly scheduled (verified via
-  `wp cron event list`); `cc_retry_failed_emails` and `cc_close_expired_job_postings` have real bodies, the other
-  5 callback bodies are still no-op stubs (see Phase 5 below).
+  `wp cron event list`) and **all 7 now have real callback bodies** — see the Background Tasks section below for
+  what each one does.
 
 **Phase 2 — Theme (`6ft8-theme`), all templates built:**
 - `theme.json`: charcoal/white/orange palette + typography tokens.
@@ -118,10 +118,9 @@ licence number has been supplied yet, so `[licence-number]` placeholders in `par
 PHP-doesn't-run gotcha below), so they carry the same values hardcoded. `parts/header.html` also now has a
 click-to-call phone number, which §9.2.1 calls for but was previously missing entirely.
 
-The **next implementation steps** are: **(1)** the 5 remaining stub cron task bodies
-(`cc_remind_unactioned_leads`, `cc_purge_spam_leads`, `cc_anonymize_old_leads`, `cc_purge_expired_attachments`,
-`cc_weekly_leads_summary` — `cc_close_expired_job_postings` now has a real body); **(2)** Phase 5 content
-population.
+The **next implementation step** is Phase 5 — content population and SEO (§23.7–§23.9): real copy, projects,
+testimonials, team/certifications, privacy/terms content, starter blog posts, an SEO plugin + schema/sitemap,
+and GA4/conversion tracking. All code-level work through Phase 4 is now done, including every scheduled task.
 
 ## Workflow Tooling
 
@@ -165,7 +164,9 @@ wp-content/
                             # before-after picker for the project edit screen
       templates/emails/     # staff-new-lead.php, client-confirmation.php,
                             # staff-new-application.php,
-                            # client-application-confirmation.php
+                            # client-application-confirmation.php,
+                            # unactioned-lead-reminder.php,
+                            # weekly-leads-summary.php
       uninstall.php
   themes/
     6ft8-theme/
@@ -193,16 +194,37 @@ Visitor finds site → views services/projects → submits quote request → lea
 `cc_purge_spam_leads`, `cc_purge_expired_attachments`, `cc_anonymize_old_leads`, `cc_close_expired_job_postings`,
 `cc_weekly_leads_summary`.
 
-Task implementation status: **Scheduling/registration implemented** for all 9 hooks (custom `cc_fifteen_minutes`
-cron interval registered correctly; verified live via `wp cron event list`). `cc_send_staff_notification` and
-`cc_send_client_confirmation` are *intentionally* not part of the recurring schedule — `CC_Lead_Handler::submit_lead()`
-fires them synchronously via `do_action()` on form submit (to meet the 1-minute notification target in spec
-§25.5), and the detail-view "resend" buttons / REST `resend-email` endpoint fire them the same way.
-`cc_retry_failed_emails` has a real body (`CC_Notifications::retry_failed_emails()` — re-sends rows in
-`wp_cc_email_log` with `status = 'failed'`). `cc_close_expired_job_postings` also has a real body now — it
-flips `cc_is_active` to `false` for any `job_posting` whose `cc_closing_date` has passed. **The other 5 callback
-bodies are still no-op stubs**: `cc_remind_unactioned_leads`, `cc_purge_spam_leads`, `cc_anonymize_old_leads`,
-`cc_purge_expired_attachments`, `cc_weekly_leads_summary`.
+Task implementation status: **all 9 hooks are scheduled, registered, and have real callback bodies** (custom
+`cc_fifteen_minutes` cron interval registered correctly; verified live via `wp cron event list` and
+`wp cron event run`). `cc_send_staff_notification` and `cc_send_client_confirmation` are *intentionally* not
+part of the recurring schedule — `CC_Lead_Handler::submit_lead()` fires them synchronously via `do_action()` on
+form submit (to meet the 1-minute notification target in spec §25.5), and the detail-view "resend" buttons /
+REST `resend-email` endpoint fire them the same way. The other 7:
+
+- `cc_retry_failed_emails` — `CC_Notifications::retry_failed_emails()` re-sends rows in `wp_cc_email_log` with
+  `status = 'failed'`, dispatching to the right resend method by template name (now covers all 6 templates, not
+  just the original 2).
+- `cc_remind_unactioned_leads` (§11.3) — `CC_Scheduler::remind_unactioned_leads()` emails the assignee (or
+  admin, if unassigned) for any lead still `status = 'new'` after 24 hours. No dedicated "reminder sent" column
+  exists; idempotency (don't re-send every hour) is checked via `CC_Leads_DB::has_event()` against
+  `wp_cc_event_log` instead — verified live that a second run doesn't duplicate the email.
+- `cc_purge_spam_leads` (§11.4/§19) — `CC_Scheduler::purge_spam_leads()` **permanently** deletes leads marked
+  `is_spam = 1` older than the configured `spam_days` (default 30), including their attachment files and notes.
+  This is a real retention purge, not the admin "delete" bulk action (which is a soft-delete to `archived` and
+  stays that way) — see Non-Obvious Design Rules for why a hard delete is correct here specifically.
+- `cc_anonymize_old_leads` (§19) — `CC_Scheduler::anonymize_old_leads()` clears PII (name/email/phone/message/
+  location/referral_source/page_url) on `lost`/`archived` leads older than `lead_anonymize_months` (default
+  24), but keeps the row so `wp_cc_lead_notes`/`wp_cc_event_log` references stay valid. Idempotent: an already-
+  anonymized row has `email = ''`, which the selection query excludes — verified a second run is a no-op.
+- `cc_purge_expired_attachments` (§19) — `CC_Scheduler::purge_expired_attachments()` deletes attachment files +
+  rows older than `attachment_months` (default 12) for any lead **not** `status = 'won'` — verified live that a
+  `won` lead's old attachment survives while an otherwise-identical non-won one doesn't.
+- `cc_close_expired_job_postings` (§9.8) — flips `cc_is_active` to `false` for any `job_posting` whose
+  `cc_closing_date` has passed.
+- `cc_weekly_leads_summary` (§18.2) — `CC_Notifications::send_weekly_summary()` emails the admin a digest (total
+  new leads in the last 7 days, broken down by type and status) via `CC_Leads_DB::get_weekly_summary_counts()`.
+  Scheduled on WP's generic `weekly` interval, not pinned to "Monday 8:00 local" as §18.3 recommends — the
+  actual run time depends on whenever the schedule was first registered, same caveat as WP-Cron generally.
 
 **REST routes** (§16) — all registered in `CC_REST_API` and fully implemented, verified live end-to-end (not just
 read): the public `/leads` and `/applications` endpoints (validation, spam/rate-limit/duplicate handling, file
@@ -276,7 +298,13 @@ These come from the spec, or from bugs caught while building this, and are easy 
   not a `WP_List_Table` bulk action, since a bulk action runs inside the already-rendering list page and could
   never send `Content-Type: text/csv` in time.
 - **The leads "delete" bulk action is a soft-delete** (`status` → `archived`), never a hard SQL `DELETE` — rows must
-  never disappear, since `wp_cc_lead_notes`/`wp_cc_event_log` reference them by ID (§13.2).
+  never disappear, since `wp_cc_lead_notes`/`wp_cc_event_log` reference them by ID (§13.2). **This is different
+  from `cc_purge_spam_leads`**, which *does* hard-delete (`CC_Leads_DB::delete_lead()`, cascading notes and
+  attachments) — §11.4/§19 explicitly say spam is deleted after the retention window, which is a distinct,
+  intentional policy from the admin UI's casual "delete" action. `wp_cc_event_log` rows are left behind either
+  way; as a historical log (not a live reference), an `entity_id` pointing at a since-deleted lead is harmless.
+  Lost/archived leads past the *other* retention window (`cc_anonymize_old_leads`) are anonymized, not deleted,
+  for the same "rows must survive" reason as the admin bulk action.
 - **`uninstall.php` must never delete lead data** unless an admin has explicitly opted in via the
   `cc_core_delete_data_on_uninstall` option — there is no UI for that option yet, so in practice uninstalling today
   always preserves data.

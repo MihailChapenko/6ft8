@@ -184,6 +184,21 @@ class CC_Uploads {
 		);
 	}
 
+	/**
+	 * Deletes a previously stored attachment file (§19 retention purges —
+	 * cc_purge_expired_attachments / cc_purge_spam_leads). $relative_path is
+	 * the `stored_path` column value, relative to the uploads basedir — the
+	 * same value store_file() returns.
+	 */
+	public static function delete_stored_file( string $relative_path ): void {
+		$upload_dir = wp_upload_dir();
+		$path       = trailingslashit( $upload_dir['basedir'] ) . ltrim( $relative_path, '/' );
+
+		if ( file_exists( $path ) ) {
+			wp_delete_file( $path );
+		}
+	}
+
 	private static function protect_directory( string $dir ): void {
 		$htaccess = trailingslashit( $dir ) . '.htaccess';
 		if ( ! file_exists( $htaccess ) ) {

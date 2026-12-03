@@ -458,4 +458,156 @@ CREATE TABLE {$email_log} (
 			ARRAY_A
 		);
 	}
+
+	/** Whether a wp_cc_event_log row already exists for this entity/action — used to avoid re-sending a reminder every cron tick. */
+	public static function has_event( string $entity_type, int $entity_id, string $action ): bool {
+		global $wpdb;
+
+		return (bool) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT(*) FROM %i WHERE entity_type = %s AND entity_id = %d AND action = %s',
+				self::event_log_table(),
+				$entity_type,
+				$entity_id,
+				$action
+			)
+		);
+	}
+
+	/** Leads still `status = 'new'`, not spam, created before $cutoff (§11.3 unactioned-lead reminder). */
+	public static function get_unactioned_lead_ids( string $cutoff ): array {
+		global $wpdb;
+
+		return array_map(
+			'absint',
+			$wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT id FROM %i WHERE status = 'new' AND is_spam = 0 AND created_at < %s",
+					self::leads_table(),
+					$cutoff
+				)
+			)
+		);
+	}
+
+	/** Leads marked spam (`is_spam = 1`) created before $cutoff (§11.4/§19 — kept 30 days, then deleted). */
+	public static function get_spam_lead_ids_older_than( string $cutoff ): array {
+		global $wpdb;
+
+		return array_map(
+			'absint',
+			$wpdb->get_col(
+				$wpdb->prepare(
+					'SELECT id FROM %i WHERE is_spam = 1 AND created_at < %s',
+					self::leads_table(),
+					$cutoff
+				)
+			)
+		);
+	}
+
+	/**
+	 * Permanently deletes a lead and its notes/attachments (§11.4/§19 spam
+	 * purge only — never used for the admin "delete" bulk action, which is a
+	 * soft-delete; see Non-Obvious Design Rules). Caller is responsible for
+	 * deleting the attachment files from disk first (this class only knows
+	 * about rows, not upload paths — see CC_Uploads::delete_stored_file()).
+	 * wp_cc_event_log rows are left alone; they're a historical log, not a
+	 * live reference, so an entity_id pointing at a deleted lead is harmless.
+	 */
+	public static function delete_lead( int $lead_id ): void {
+		global $wpdb;
+
+		$wpdb->delete( self::notes_table(), array( 'lead_id' => $lead_id ) );
+		$wpdb->delete( self::attachments_table(), array( 'lead_id' => $lead_id ) );
+		$wpdb->delete( self::leads_table(), array( 'id' => $lead_id ) );
+	}
+
+	/**
+	 * Lost/archived leads created before $cutoff that haven't been
+	 * anonymized yet (§19 — 24 months). `email != ''` doubles as the
+	 * "not yet anonymized" marker — anonymize_lead() clears it — rather than
+	 * adding a dedicated column for this.
+	 */
+	public static function get_leads_to_anonymize( string $cutoff ): array {
+		global $wpdb;
+
+		return array_map(
+			'absint',
+			$wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT id FROM %i WHERE status IN ( 'lost', 'archived' ) AND created_at < %s AND email != ''",
+					self::leads_table(),
+					$cutoff
+				)
+			)
+		);
+	}
+
+	/** Clears PII on a lead while keeping the row (and its id) intact for notes/event_log referential integrity (§19). */
+	public static function anonymize_lead( int $lead_id ): void {
+		self::update_lead(
+			$lead_id,
+			array(
+				'full_name'       => __( 'Anonymized Lead', '6ft8-core' ),
+				'email'           => '',
+				'phone'           => '',
+				'message'         => '',
+				'location'        => '',
+				'referral_source' => '',
+				'page_url'        => '',
+			)
+		);
+	}
+
+	/**
+	 * Attachments older than $cutoff whose lead was never marked `won`
+	 * (§19 — attachments deleted after the retention period unless won).
+	 */
+	public static function get_expired_attachments( string $cutoff ): array {
+		global $wpdb;
+
+		return $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT a.* FROM %i a INNER JOIN %i l ON a.lead_id = l.id WHERE a.created_at < %s AND l.status != 'won'",
+				self::attachments_table(),
+				self::leads_table(),
+				$cutoff
+			),
+			ARRAY_A
+		);
+	}
+
+	public static function delete_attachment( int $attachment_id ): void {
+		global $wpdb;
+
+		$wpdb->delete( self::attachments_table(), array( 'id' => $attachment_id ) );
+	}
+
+	/** Lead counts for the last 7 days, for the Monday weekly summary email (§18.3). */
+	public static function get_weekly_summary_counts(): array {
+		global $wpdb;
+
+		// current_time( 'timestamp' ), not time(): created_at is stored via
+		// current_time( 'mysql' ) (site-local time) — see list_leads() above.
+		$since = gmdate( 'Y-m-d H:i:s', current_time( 'timestamp' ) - WEEK_IN_SECONDS ); // phpcs:ignore WordPress.DateTime.CurrentTimeTimestamp.Requested -- intentional, not a disguised time().
+
+		$total = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE created_at >= %s', self::leads_table(), $since ) );
+
+		$by_type = $wpdb->get_results(
+			$wpdb->prepare( 'SELECT lead_type, COUNT(*) as cnt FROM %i WHERE created_at >= %s GROUP BY lead_type', self::leads_table(), $since ),
+			ARRAY_A
+		);
+
+		$by_status = $wpdb->get_results(
+			$wpdb->prepare( 'SELECT status, COUNT(*) as cnt FROM %i WHERE created_at >= %s GROUP BY status', self::leads_table(), $since ),
+			ARRAY_A
+		);
+
+		return array(
+			'total'     => $total,
+			'by_type'   => $by_type,
+			'by_status' => $by_status,
+		);
+	}
 }
