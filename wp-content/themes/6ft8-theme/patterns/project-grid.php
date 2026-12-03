@@ -15,7 +15,7 @@ return array(
 	'title'      => __( 'Project Grid', '6ft8-theme' ),
 	'categories' => array( '6ft8' ),
 	'content'    => '<!-- wp:html -->
-<div style="background:var(--wp--preset--color--charcoal-darker);padding-top:clamp(3rem,6vw,5rem);">
+<div class="cc-dark-section" style="background:var(--wp--preset--color--charcoal-darker);padding-top:clamp(3rem,6vw,5rem);">
 	<div style="padding:0 clamp(1.25rem,4vw,3rem);max-width:1280px;margin:0 auto 2.5rem;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;">
 		<div>
 			<span class="cc-eyebrow">Our Work</span>

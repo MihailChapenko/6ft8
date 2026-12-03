@@ -4,13 +4,13 @@ A lead-generation and credibility WordPress site for 6ft8 Construction. Visitors
 projects, read testimonials, and submit a quote request or contact message; leads are stored in MySQL, emailed to
 staff, and managed from the WordPress dashboard.
 
-**Current status:** Phases 0, 1, 3 and 4 are done — local environment, the `6ft8-core` plugin foundation, full
-lead capture (Quote Request, Contact, and Job Application forms), and the admin leads UI. Phase 2
-(theme/templates) is now essentially complete: all required templates including a Careers page and job detail
-template, a real gallery lightbox, a before/after slider, and a real inline Google Maps embed. Phase 5 (content
-population and SEO) is underway: services/projects/testimonials/team have real (sample/demo) content, Rank Math
-is installed and configured with real business data, and several legal/info pages were added — see `CLAUDE.md`
-for exactly what's real vs. still a placeholder. The single source of truth for product behaviour is the spec:
+**Current status:** Phases 0 through 5 are done — local environment, the `6ft8-core` plugin foundation, full lead
+capture, the admin leads UI, every theme template, and content/SEO (Phase 5's content is intentionally
+sample/demo data — see `CLAUDE.md`). Phase 6 (performance, security, accessibility) is underway: a cookie
+consent banner, XML-RPC/security-headers/login-rate-limiting hardening, 2FA support, and an automated
+accessibility audit (axe-core) fixed down to zero violations across every public page. See `CLAUDE.md` for the
+full rundown, including what's deferred until a real production host exists (CDN, WAF, uptime monitoring). The
+single source of truth for product behaviour is the spec:
 [`construction_website_spec.md`](construction_website_spec.md).
 
 ## Prerequisites
@@ -72,6 +72,12 @@ The following tools must be installed on your machine before getting started:
    ```bash
    docker compose run --rm wpcli wp plugin install seo-by-rank-math --activate
    docker compose run --rm wpcli wp option add rank_math_registration_skip true
+   ```
+
+   Install the 2FA plugin (also not part of this repo, also needed once per fresh clone):
+
+   ```bash
+   docker compose run --rm wpcli wp plugin install two-factor --activate
    ```
 
 5. Visit the site:

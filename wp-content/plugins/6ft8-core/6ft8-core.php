@@ -33,6 +33,7 @@ require_once CC_CORE_PATH . 'includes/class-rest-api.php';
 require_once CC_CORE_PATH . 'includes/class-scheduler.php';
 require_once CC_CORE_PATH . 'includes/class-settings.php';
 require_once CC_CORE_PATH . 'includes/class-seo-schema.php';
+require_once CC_CORE_PATH . 'includes/class-security.php';
 
 final class CC_Core_Plugin {
 
@@ -56,6 +57,7 @@ final class CC_Core_Plugin {
 		CC_Scheduler::instance();
 		CC_Settings::instance();
 		CC_SEO_Schema::instance();
+		CC_Security::instance();
 	}
 
 	/**

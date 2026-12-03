@@ -435,7 +435,7 @@ function cc_render_service_detail(): string {
 	</div>
 
 	<?php if ( ! empty( $related_projects ) ) : ?>
-		<div style="background:var(--wp--preset--color--charcoal-darker);padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);">
+		<div class="cc-dark-section" style="background:var(--wp--preset--color--charcoal-darker);padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);">
 			<div style="max-width:1280px;margin:0 auto;">
 				<span class="cc-eyebrow"><?php esc_html_e( 'Related Work', '6ft8-theme' ); ?></span>
 				<h2 style="color:#fff;font-size:clamp(1.5rem,4vw,2rem);margin:0 0 2rem;"><?php esc_html_e( 'Projects Like This One', '6ft8-theme' ); ?></h2>
@@ -575,8 +575,15 @@ function cc_render_project_detail(): string {
 					<?php if ( ! $full ) : ?>
 						<?php continue; ?>
 					<?php endif; ?>
-					<button type="button" class="cc-lightbox-trigger" data-full="<?php echo esc_url( $full ); ?>" data-caption="<?php echo esc_attr( get_the_title( $attachment_id ) ); ?>">
-						<?php echo wp_get_attachment_image( $attachment_id, 'medium' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_get_attachment_image() escapes its own output. ?>
+					<?php $caption = get_the_title( $attachment_id ); ?>
+					<button
+						type="button"
+						class="cc-lightbox-trigger"
+						data-full="<?php echo esc_url( $full ); ?>"
+						data-caption="<?php echo esc_attr( $caption ); ?>"
+						aria-label="<?php echo esc_attr( sprintf( /* translators: %s: photo caption/title */ __( 'View larger photo: %s', '6ft8-theme' ), $caption ) ); ?>"
+					>
+						<?php echo wp_get_attachment_image( $attachment_id, 'medium' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_get_attachment_image() escapes its own output. An explicit aria-label above means this button has a reliable accessible name even if a future photo's alt text is ever empty. ?>
 					</button>
 				<?php endforeach; ?>
 			</div>
@@ -654,6 +661,7 @@ function cc_render_service_archive_grid(): string {
 		<?php if ( ! $wp_query->have_posts() ) : ?>
 			<p><?php esc_html_e( 'Services will appear here once they are added in the dashboard.', '6ft8-theme' ); ?></p>
 		<?php else : ?>
+			<h2 class="screen-reader-text"><?php esc_html_e( 'Services', '6ft8-theme' ); ?></h2>
 			<div class="cc-card-grid">
 				<?php
 				while ( $wp_query->have_posts() ) :
@@ -725,7 +733,8 @@ function cc_render_project_archive_grid(): string {
 	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1280px;margin:0 auto;">
 		<form method="get" class="cc-archive-filters">
 			<?php if ( ! is_wp_error( $service_types ) && ! empty( $service_types ) ) : ?>
-				<select name="service_type" onchange="this.form.submit()">
+				<label class="screen-reader-text" for="cc-filter-service-type"><?php esc_html_e( 'Filter by service', '6ft8-theme' ); ?></label>
+				<select name="service_type" id="cc-filter-service-type" onchange="this.form.submit()">
 					<option value=""><?php esc_html_e( 'All Services', '6ft8-theme' ); ?></option>
 					<?php foreach ( $service_types as $term ) : ?>
 						<option value="<?php echo esc_attr( $term->slug ); ?>" <?php selected( $current['service_type'], $term->slug ); ?>><?php echo esc_html( $term->name ); ?></option>
@@ -734,7 +743,8 @@ function cc_render_project_archive_grid(): string {
 			<?php endif; ?>
 
 			<?php if ( ! is_wp_error( $project_types ) && ! empty( $project_types ) ) : ?>
-				<select name="project_type" onchange="this.form.submit()">
+				<label class="screen-reader-text" for="cc-filter-project-type"><?php esc_html_e( 'Filter by project type', '6ft8-theme' ); ?></label>
+				<select name="project_type" id="cc-filter-project-type" onchange="this.form.submit()">
 					<option value=""><?php esc_html_e( 'All Project Types', '6ft8-theme' ); ?></option>
 					<?php foreach ( $project_types as $term ) : ?>
 						<option value="<?php echo esc_attr( $term->slug ); ?>" <?php selected( $current['project_type'], $term->slug ); ?>><?php echo esc_html( $term->name ); ?></option>
@@ -743,7 +753,8 @@ function cc_render_project_archive_grid(): string {
 			<?php endif; ?>
 
 			<?php if ( ! is_wp_error( $cities ) && ! empty( $cities ) ) : ?>
-				<select name="city" onchange="this.form.submit()">
+				<label class="screen-reader-text" for="cc-filter-city"><?php esc_html_e( 'Filter by city', '6ft8-theme' ); ?></label>
+				<select name="city" id="cc-filter-city" onchange="this.form.submit()">
 					<option value=""><?php esc_html_e( 'All Cities', '6ft8-theme' ); ?></option>
 					<?php foreach ( $cities as $term ) : ?>
 						<option value="<?php echo esc_attr( $term->slug ); ?>" <?php selected( $current['city'], $term->slug ); ?>><?php echo esc_html( $term->name ); ?></option>
@@ -752,7 +763,8 @@ function cc_render_project_archive_grid(): string {
 			<?php endif; ?>
 
 			<?php if ( ! empty( $years ) ) : ?>
-				<select name="year" onchange="this.form.submit()">
+				<label class="screen-reader-text" for="cc-filter-year"><?php esc_html_e( 'Filter by year', '6ft8-theme' ); ?></label>
+				<select name="year" id="cc-filter-year" onchange="this.form.submit()">
 					<option value=""><?php esc_html_e( 'All Years', '6ft8-theme' ); ?></option>
 					<?php foreach ( $years as $year ) : ?>
 						<option value="<?php echo esc_attr( $year ); ?>" <?php selected( $current['year'], $year ); ?>><?php echo esc_html( $year ); ?></option>
@@ -769,6 +781,7 @@ function cc_render_project_archive_grid(): string {
 		<?php if ( ! $wp_query->have_posts() ) : ?>
 			<p><?php esc_html_e( 'No projects match those filters yet.', '6ft8-theme' ); ?></p>
 		<?php else : ?>
+			<h2 class="screen-reader-text"><?php esc_html_e( 'Projects', '6ft8-theme' ); ?></h2>
 			<div class="cc-project-row">
 				<?php
 				while ( $wp_query->have_posts() ) :

@@ -4,6 +4,23 @@
    disclosure styling, card hover states, the horizontal project row).
    ------------------------------------------------------------------ */
 
+/* Visually hidden but still announced by screen readers — same convention
+   WP core uses in wp-admin, re-declared here since block themes don't ship
+   it automatically. Used for form labels that would be visually redundant
+   next to an already-descriptive placeholder-style default <option>. */
+.screen-reader-text {
+	border: 0;
+	clip: rect(1px, 1px, 1px, 1px);
+	clip-path: inset(50%);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+	word-wrap: normal !important;
+}
+
 /* Header / nav */
 .cc-header {
 	position: sticky;
@@ -142,6 +159,20 @@
 	letter-spacing: 0.12em;
 	text-transform: uppercase;
 	margin-bottom: 0.75rem;
+}
+
+/*
+ * --accent is tuned to pass WCAG AA (4.5:1) against white/off-white — the
+ * common case — which means it fails against the dark charcoal
+ * backgrounds .cc-hero and .cc-cta-banner use (a color can't be dark
+ * enough for a light background and light enough for a near-black one at
+ * the same time). --accent-on-dark is the original, brighter orange,
+ * which passes AA the other way round — see theme.json for both values.
+ */
+.cc-hero .cc-eyebrow,
+.cc-cta-banner .cc-eyebrow,
+.cc-dark-section .cc-eyebrow {
+	color: var(--wp--preset--color--accent-on-dark);
 }
 
 /* Hero: diagonal dark/light split */
@@ -479,7 +510,18 @@
 	.cc-footer__grid { grid-template-columns: 1fr; }
 }
 
-.cc-footer h4 { color: var(--wp--preset--color--white); font-size: 0.9rem; margin: 0 0 0.75rem; }
+.cc-footer h2 { color: var(--wp--preset--color--white); font-size: 0.9rem; font-weight: 700; margin: 0 0 0.75rem; }
+
+/* Global links default to --accent, tuned for light backgrounds (see the
+   .cc-eyebrow comment above) — this dark footer needs the brighter,
+   on-dark-background variant instead. */
+.cc-footer a {
+	color: var(--wp--preset--color--accent-on-dark);
+}
+
+.cc-footer a:hover {
+	color: var(--wp--preset--color--white);
+}
 
 .cc-footer__social {
 	display: flex;
@@ -862,4 +904,53 @@ body.cc-lightbox-open {
 	color: var(--wp--preset--color--body-gray);
 	font-size: 0.9rem;
 	margin: 0 0 1.5rem;
+}
+
+/* Cookie consent banner */
+.cc-cookie-banner {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 200;
+	background: var(--wp--preset--color--charcoal);
+	color: #fff;
+	padding: 1rem clamp(1.25rem, 4vw, 3rem);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.2);
+}
+
+.cc-cookie-banner p {
+	margin: 0;
+	font-size: 0.9rem;
+	max-width: 60ch;
+}
+
+.cc-cookie-banner a {
+	color: var(--wp--preset--color--accent-on-dark);
+}
+
+.cc-cookie-banner__actions {
+	display: flex;
+	gap: 0.75rem;
+	flex-shrink: 0;
+}
+
+.cc-cookie-banner__actions button {
+	font-size: 0.85rem;
+	font-weight: 700;
+	padding: 0.6rem 1.25rem;
+	border: 1px solid rgba(255, 255, 255, 0.4);
+	background: transparent;
+	color: #fff;
+	cursor: pointer;
+}
+
+.cc-cookie-banner__accept {
+	background: var(--wp--preset--color--accent) !important;
+	border-color: var(--wp--preset--color--accent) !important;
 }

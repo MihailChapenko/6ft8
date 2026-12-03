@@ -12,6 +12,7 @@ define( 'CC_THEME_VERSION', wp_get_theme()->get( 'Version' ) );
 require get_theme_file_path( 'inc/dynamic-blocks.php' );
 require get_theme_file_path( 'inc/archive-filters.php' );
 require get_theme_file_path( 'inc/analytics.php' );
+require get_theme_file_path( 'inc/cookie-consent.php' );
 
 add_action(
 	'after_setup_theme',
@@ -38,6 +39,11 @@ add_action(
 		wp_enqueue_style( '6ft8-theme-components', get_theme_file_uri( 'assets/css/style.css' ), array( '6ft8-theme-style' ), CC_THEME_VERSION );
 		wp_enqueue_script( '6ft8-theme-nav', get_theme_file_uri( 'assets/js/nav.js' ), array(), CC_THEME_VERSION, true );
 		wp_enqueue_script( '6ft8-theme-forms', get_theme_file_uri( 'assets/js/forms.js' ), array(), CC_THEME_VERSION, true );
+
+		// Matches cookie-consent.php's own skip condition — no point loading this once a choice already exists.
+		if ( ! cc_cookie_consent_decided() ) {
+			wp_enqueue_script( '6ft8-theme-cookie-consent', get_theme_file_uri( 'assets/js/cookie-consent.js' ), array(), CC_THEME_VERSION, true );
+		}
 
 		// Only on single-project pages — nowhere else uses the gallery/lightbox or before-after slider.
 		if ( is_singular( 'project' ) ) {

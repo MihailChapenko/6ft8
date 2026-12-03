@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Status
 
-As of 2026-12-03, **Phases 0, 1, 3 and 4 are done**, **Phase 2 (theme/templates) is essentially complete**, and
-**Phase 5 (content population and SEO) is underway** — see the Phase 5 section below for exactly what's real
-vs. still a placeholder. The authoritative product/design source is
-[`construction_website_spec.md`](construction_website_spec.md). All further implementation follows the
-structure and phased plan (§22–§24) laid out there.
+As of 2026-12-03, **Phases 0, 1, 3, 4 and 5 are done** (Phase 5's content is intentionally sample/demo data —
+see its section below), and **Phase 6 (performance, security, accessibility) is underway** — see that section
+for exactly what's done vs. deferred until a real production host exists. The authoritative product/design
+source is [`construction_website_spec.md`](construction_website_spec.md). All further implementation follows
+the structure and phased plan (§22–§24) laid out there.
 
 **Phase 0 — Local environment ✅:**
 - `docker-compose.yml`: MySQL 8.0 (utf8mb4) + WordPress on PHP 8.2/Apache. `wp-content/themes` and
@@ -216,9 +216,117 @@ click-to-call phone number, which §9.2.1 calls for but was previously missing e
   staging/production rules (not applicable yet — this is local dev, not a
   deployed environment).
 
-The **next implementation step** is finishing Phase 5's remaining content/SEO gaps above, then Phase 6
-(performance, security hardening, accessibility audit) and Phase 7 (QA, launch, monitoring). All code-level
-work through Phase 4, including every scheduled task, is done.
+**Phase 6 — Performance, Security and Accessibility (underway):**
+
+- **Cookie consent banner (§19, §23.12) — the piece Phase 5's GA4 integration was explicitly waiting on.**
+  `inc/cookie-consent.php` renders a simple Accept/Decline banner via `wp_footer` (skipped server-side once a
+  choice exists, so there's no flash-of-banner), setting the exact `cc_analytics_consent` cookie
+  `inc/analytics.php` already checks — Accept reloads the page so GA4 enqueues immediately; Decline just
+  removes the banner. Verified end-to-end with a real GA4 Measurement ID: Accept → cookie set → GA4 bootstraps
+  (`window.dataLayer` populated); Decline → cookie set to `0` → GA4 never loads, banner stays gone after reload.
+- **Security hardening** (`includes/class-security.php`, new):
+  - XML-RPC: `xmlrpc_enabled => false` alone does **not** actually disable the endpoint — confirmed live that
+    `system.listMethods` still returned every `wp.*`/`metaWeblog.*`/`pingback.*` method afterward. Also hooking
+    `xmlrpc_methods => []` (strips every registered method) is what actually removes the attack surface — only
+    the three protocol-level introspection methods IXR provides below WordPress's own filter remain, and they
+    have nothing left to call.
+  - Baseline security headers via `send_headers`: `X-Content-Type-Options`, `X-Frame-Options`,
+    `Referrer-Policy`, and `Strict-Transport-Security` gated behind `is_ssl()` (HSTS tells browsers to refuse
+    plain HTTP for a year — never safe to send over this project's local HTTP dev environment; it'll start
+    being sent automatically once real production HTTPS is in place, no code change needed then).
+  - **No Content-Security-Policy**, despite §23.11 listing CSP "where feasible" — every pattern file relies on
+    inline `style="..."` attributes throughout the theme, so a CSP without a broad `style-src 'unsafe-inline'`
+    exception would break the entire site's visual design. Migrating those inline styles to classes first is a
+    separate, larger piece of work than this pass.
+  - Login-attempt rate limiting: reuses the "never store raw IP, only a salted hash" pattern
+    `CC_Lead_Handler::hash_ip()` established for lead rate-limiting, in its own transient bucket (5 attempts /
+    15 minutes). **Real gotcha found and fixed**: hooking `authenticate` at priority 1 (to reject before
+    checking credentials) doesn't work — `wp_authenticate_username_password()` (priority 20) only
+    short-circuits for an existing `WP_User`, not a `WP_Error`, so a lockout error returned earlier just gets
+    silently overwritten by core's own "incorrect password" error. The filter has to run *after* it (priority
+    30) to actually be the value `wp_signon()` receives. Verified live: 6 failed logins → 7th attempt blocked
+    with the lockout message; a correct login clears the counter.
+  - 2FA: installed WordPress.org's official `two-factor` plugin (the "use a real plugin for something
+    security-critical" exception, same reasoning as Rank Math for SEO — not something to hand-roll). §23.11
+    says "enforce" it, but hard-enforcing against a single shared local-dev admin account risks a real,
+    no-way-back-in lockout, so this ships as an `admin_notices` nudge (via `Two_Factor_Core::is_user_using_two_factor()`)
+    for administrators/editors who haven't set it up, not a hard block — actual enforcement is a reasonable
+    follow-up once real staff accounts exist.
+  - Automated core updates: `WP_AUTO_UPDATE_CORE` is undefined, meaning WordPress's own default (minor/security
+    releases auto-update) already applies — nothing to configure.
+  - Code review for escaping/nonces/capability checks (§23.11's explicit ask): spot-checked every REST
+    `permission_callback`, every `current_user_can()`/`check_admin_referer()`/`wp_verify_nonce()` call, and the
+    Sales-role row-scoping (`deny_unless_accessible()`) across the list table, detail view, REST endpoints
+    *and* the CSV export handler specifically — all consistent, no new issues found. WPCS already enforces the
+    escaping/sanitization side of this mechanically across all 42 files.
+- **Accessibility audit — automated (axe-core via Playwright) across all 15 public page templates, iterated to
+  zero violations on every one.** Real findings, in order fixed:
+  - **Color contrast (serious, nearly every page)**: the brand accent orange (`#e8672b`) was ~3.3–3.5:1 against
+    white/off-white and white-on-orange-button text — short of WCAG AA's 4.5:1. Since a single color can't be
+    dark enough for light backgrounds *and* light enough for near-black ones at once, `theme.json` now defines
+    three tokens: `accent` (`#b95222`, darkened to pass 4.5:1 against white *and* off-white — the common case),
+    `accent-dark` (hover state, darker still), and a new `accent-on-dark` (`#e8672b`, the *original* brighter
+    orange, which passes AA the other direction) for text on `.cc-hero`/`.cc-cta-banner`/`.cc-footer`/the new
+    `.cc-dark-section` class. Verified with the actual computed contrast ratios axe reports, not just visual
+    inspection.
+  - **Landmark nesting (moderate, every page) + a real functional discovery**: `parts/header.html` and
+    `parts/footer.html` had their own literal `<header class="cc-header">`/`<footer class="cc-footer">` tags,
+    but `theme.json`'s `"area": "header"`/`"area": "footer"` template-part declarations *already* wrap them in
+    WordPress's own semantic `<header>`/`<footer>`, producing invalid double-nested landmarks. Fixed by
+    changing the inner tags to plain `<div>` (class names unchanged, zero CSS/visual impact). **While fixing
+    this, discovered WordPress core injects a "Skip to content" link on every block-theme page pointing at
+    `#wp--skip-link--target` — which targets a `<main>` element that never existed on 8 of our 12 templates, so
+    that built-in accessibility feature had been silently non-functional the entire time.**
+  - **Missing `<main>` landmark (moderate) — fixed on all 8 affected templates** (`front-page`, `single-service`,
+    `single-project`, `archive-service`, `archive-project`, `single-job_posting`, `archive-job_posting`, `404`)
+    by wrapping each template's body in literal `<main>`/`</main>` tags (split across the first/last `wp:html`
+    block where no single block already spans the whole body — confirmed this renders correctly since block
+    templates just concatenate each top-level block's output in order for the actual frontend request; this
+    project doesn't rely on editing these files via the Site Editor UI, where a tag split across blocks would
+    look broken). Confirmed the skip-link's target (`#wp--skip-link--target`) now resolves on every template,
+    including the real 404 page.
+  - **Critical: missing accessible names** — the project-archive filter `<select>` elements had no label at
+    all (added visually-hidden `<label class="screen-reader-text">` — a utility class the theme didn't define
+    yet, added to `style.css`); the gallery lightbox trigger `<button>` relied entirely on the wrapped image's
+    alt text, which was empty for 5 attachments seeded all the way back in Phase 2 testing (before the Phase 5
+    `cc_seed_placeholder_image()` helper started setting alt text) — fixed both the data (set real alt text on
+    those 5 images) *and* the code (added an explicit `aria-label="View larger photo: {caption}"` so this can't
+    silently recur for any future photo).
+  - **Heading order (moderate)**: footer's `<h4>` column headings demoted from a de-facto h1→h4 skip to `<h2>`;
+    `page.html`'s `wp:post-title` now renders `{"level":1}` so simple pages (Privacy Policy, Terms,
+    Accessibility, Sitemap, Request a Quote) get a real `<h1>` — which meant demoting the *pre-existing* literal
+    `<h1>` on About/Testimonials (stored directly in their `post_content`) and the one inside
+    `patterns/contact-info.php` to `<h2>`, since those pages would otherwise end up with two h1s; the service-
+    and project-archive card grids got a `screen-reader-text` `<h2>` inserted before them (cards use `<h3>`,
+    correctly nested elsewhere like the homepage, but these two archive pages had no `<h2>` between their page
+    `<h1>` and the cards); Contact's `Phone`/`Email`/`Address`/`Hours` labels moved from `<h4>` to `<h3>` to
+    follow its own `<h2>` "Contact Us" banner correctly.
+- **Performance**: no new code needed — confirmed the theme already does most of §23.10 correctly by default.
+  Fonts are system fonts only (`Arial Black`/`Helvetica`/`system-ui` — zero webfont requests, so "limit
+  fonts/preload critical ones" doesn't apply). Images get WP core's automatic responsive `srcset`/`sizes` plus
+  smart `loading="lazy"` (core's own above-the-fold heuristic, not custom code). All theme scripts load
+  `in_footer` (confirmed placed just before `</body>`, not render-blocking in `<head>`). Only three plugins are
+  active (`6ft8-core`, `seo-by-rank-math`, `two-factor`) — `akismet`/`hello` are present but inactive, zero
+  runtime cost. Measured via Playwright's Navigation Timing API on localhost (no real network latency, so not
+  a substitute for real Core Web Vitals field data once a production domain exists): ~280ms first contentful
+  paint, 7 requests, 13KB transferred for the homepage document itself. Minifying the theme's hand-written
+  CSS/JS wasn't done — the files are small enough that the byte savings are marginal without introducing a
+  build pipeline this project doesn't otherwise have.
+- **Backup and restore test (§23.10/§19)**: verified a real `mysqldump`/`mysql` cycle against the Docker `db`
+  service — took a full dump, deliberately corrupted a known value (`blogname`), restored from the dump, and
+  confirmed both the corruption was reverted and existing content (project count) was untouched, then confirmed
+  the site still loads with no errors post-restore. This proves the *mechanism* works; it is not a substitute
+  for a real **automated, offsite** backup schedule, which needs real production hosting to configure.
+- **Deferred — all genuinely need a real production host, not more local-dev code**: a CDN (Cloudflare or
+  similar); a full edge/network-level WAF (the free `two-factor` + custom login-limiting above cover the
+  application-level security items that *are* buildable locally; Wordfence-style request-level WAF protection
+  needs either a real Cloudflare account or a plugin onboarding flow that doesn't make sense to exercise against
+  a throwaway local database); uptime and error monitoring (needs a real deployed URL for an external service
+  to poll); file-permission hardening (not a meaningful concept inside a disposable Docker dev volume); an
+  image-optimization service like ShortPixel/Imagify (needs a real API key/account).
+
+The **next implementation step** is finishing Phase 6's deferred items once real hosting exists, then Phase 7
+(QA, staff training, launch, post-launch monitoring). All code-level work through Phase 5 is done.
 
 ## Workflow Tooling
 
@@ -262,6 +370,8 @@ wp-content/
                             # before-after picker for the project edit screen
       includes/class-seo-schema.php  # Service/FAQPage/JobPosting schema via
                                       # the rank_math/json_ld filter (§23.8)
+      includes/class-security.php    # XML-RPC disable, security headers,
+                                      # login-attempt rate limiting (§23.11)
       templates/emails/     # staff-new-lead.php, client-confirmation.php,
                             # staff-new-application.php,
                             # client-application-confirmation.php,
@@ -274,8 +384,9 @@ wp-content/
       functions.php
       inc/dynamic-blocks.php    # not in the original §8 file list — added as
       inc/archive-filters.php  # the home for server-rendered blocks, project/
-      inc/analytics.php        # job_posting archive query filtering, and
-                                # consent-gated GA4 loading (§23.9)
+      inc/analytics.php        # job_posting archive query filtering,
+      inc/cookie-consent.php   # consent-gated GA4 loading (§23.9), and the
+                                # cookie consent banner that unlocks it (§23.12)
       templates/            # front-page, single/archive for service,
                             # project and job_posting, single-post, index,
                             # page, 404
