@@ -342,6 +342,61 @@ body.home main {
 	text-decoration: none;
 }
 
+/* Homepage services grid — image + content row per card, same shared
+   border-grid technique as .cc-card-grid (not reused directly: .cc-card is
+   shared by several other icon-based card contexts — careers, FAQs, related
+   posts — that don't have a thumbnail image, so this is its own component). */
+.cc-service-card-grid {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 1px;
+	background: var(--wp--preset--color--border);
+	border: 1px solid var(--wp--preset--color--border);
+}
+
+@media (max-width: 960px) {
+	.cc-service-card-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 600px) {
+	.cc-service-card-grid { grid-template-columns: 1fr; }
+}
+
+.cc-service-card {
+	background: var(--wp--preset--color--white);
+	padding: 2rem;
+	display: flex;
+	gap: 1.25rem;
+	align-items: flex-start;
+}
+
+.cc-service-card__media {
+	flex: 0 0 auto;
+	width: 6.5rem;
+}
+
+.cc-service-card__media img {
+	display: block;
+	width: 100%;
+	height: 6.5rem;
+	object-fit: cover;
+}
+
+.cc-service-card__body { min-width: 0; }
+
+.cc-service-card__body h3 {
+	margin: 0 0 0.9rem;
+	padding-bottom: 0.9rem;
+	font-size: 1.1rem;
+	border-bottom: 1px solid var(--wp--preset--color--border);
+}
+
+.cc-service-card__body p {
+	margin: 0 0 0.9rem;
+	color: var(--wp--preset--color--body-gray);
+	font-size: 0.95rem;
+}
+
 /* Homepage "About" intro — reuses the same watermark-heading treatment and
    sourced values as the process timeline below (same underlying reference
    widget, different content), see cc-process-intro for the source notes. */
@@ -351,7 +406,7 @@ body.home main {
 }
 
 .cc-about-heading::before {
-	content: "Trust";
+	content: attr(data-watermark);
 	position: absolute;
 	top: -20px;
 	left: 0;
@@ -364,6 +419,13 @@ body.home main {
 	z-index: -1;
 	white-space: nowrap;
 	pointer-events: none;
+}
+
+/* Centered variant — used when the heading block itself is centered (e.g.
+   the services-grid intro) rather than left-aligned next to an image column. */
+.cc-about-heading--center::before {
+	left: 50%;
+	transform: translateX(-50%);
 }
 
 /* Tab switcher — button-group visual (dark fill = active, outlined = inactive)

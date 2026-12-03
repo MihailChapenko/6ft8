@@ -181,15 +181,21 @@ function cc_render_service_cards(): string {
 		<?php if ( empty( $services ) ) : ?>
 			<p><?php esc_html_e( 'Services will appear here once they are added in the dashboard.', '6ft8-theme' ); ?></p>
 		<?php else : ?>
-			<div class="cc-card-grid">
+			<div class="cc-service-card-grid">
 				<?php foreach ( $services as $service ) : ?>
-					<div class="cc-card">
-						<span class="cc-card__icon"><?php echo cc_theme_icon( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static, trusted icon markup. ?></span>
-						<h3><?php echo esc_html( get_the_title( $service ) ); ?></h3>
-						<p><?php echo esc_html( wp_trim_words( $service->post_content, 14 ) ); ?></p>
-						<a class="cc-learn-more" href="<?php echo esc_url( get_permalink( $service ) ); ?>">
-							<?php esc_html_e( 'Learn More', '6ft8-theme' ); ?> &rarr;
-						</a>
+					<div class="cc-service-card">
+						<?php if ( has_post_thumbnail( $service ) ) : ?>
+							<div class="cc-service-card__media">
+								<?php echo get_the_post_thumbnail( $service, 'medium', array( 'loading' => 'lazy' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- core-escaped image markup. ?>
+							</div>
+						<?php endif; ?>
+						<div class="cc-service-card__body">
+							<h3><?php echo esc_html( get_the_title( $service ) ); ?></h3>
+							<p><?php echo esc_html( wp_trim_words( $service->post_content, 14 ) ); ?></p>
+							<a class="cc-learn-more" href="<?php echo esc_url( get_permalink( $service ) ); ?>">
+								<?php esc_html_e( 'Learn More', '6ft8-theme' ); ?> &rarr;
+							</a>
+						</div>
 					</div>
 				<?php endforeach; ?>
 			</div>
