@@ -1,5 +1,7 @@
 # Secrets / local env
 .env
+.idea
+.claude
 
 # WordPress core and uploads are not part of this repo — only
 # wp-content/themes/6ft8-theme and wp-content/plugins/6ft8-core are tracked.
