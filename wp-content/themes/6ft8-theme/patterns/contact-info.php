@@ -36,7 +36,7 @@ return array(
 		<p style="margin:0 0 1.25rem;">Monday&ndash;Friday: 8:00am&ndash;5:00pm<br />Saturday&ndash;Sunday: Closed</p>
 
 		<div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:1.5rem;">
-			<a class="cc-learn-more" href="[google-business-profile-url]">Google Business Profile &rarr;</a>
+			<a class="cc-learn-more" href="' . esc_url( 'https://maps.app.goo.gl/NAwMSs7Vw2RndriQ7' ) . '">Google Business Profile &rarr;</a>
 		</div>
 		<div style="display:flex;gap:0.75rem;margin-top:1rem;">
 			<a href="[facebook-url]" aria-label="Facebook" style="width:2.25rem;height:2.25rem;border-radius:50%;background:var(--wp--preset--color--charcoal);color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;">f</a>

@@ -208,9 +208,12 @@ click-to-call phone number, which §9.2.1 calls for but was previously missing e
   with a stubbed/blocked `googletagmanager.com` request and reading `window.dataLayer` directly, since the
   real `gtag.js` bootstrap — correctly — overwrites any pre-set `window.gtag` stub). UTM capture into the lead
   record (the other §23.9 item) was already done in Phase 3 — nothing new needed there.
-- **Not done yet from §23.8/§23.9**: a real Google Business Profile link (needs the actual business to claim
-  and verify one — `[google-business-profile-url]` placeholders remain); a 301 redirect map (not applicable —
-  no site migration); `robots.txt` staging/production rules (not applicable yet — this is local dev, not a
+- **Google Business Profile**: the real link (`https://maps.app.goo.gl/NAwMSs7Vw2RndriQ7`) now replaces the
+  `[google-business-profile-url]` placeholder on the Contact page (`patterns/contact-info.php`), and is also set
+  as a Rank Math `social_additional_profiles` entry so the homepage's `Organization` schema carries it as a
+  `sameAs` reference — verified both live.
+- **Not done yet from §23.8/§23.9**: a 301 redirect map (not applicable — no site migration); `robots.txt`
+  staging/production rules (not applicable yet — this is local dev, not a
   deployed environment).
 
 The **next implementation step** is finishing Phase 5's remaining content/SEO gaps above, then Phase 6
