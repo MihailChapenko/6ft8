@@ -41,15 +41,27 @@
 }
 
 .wp-site-blocks {
-	padding-top: var(--cc-header-height);
+	padding-top: 0;
+}
+
+/* The fixed header has no reserved space above .wp-site-blocks (above), so by
+   default every page's <main> would start underneath it. The homepage is the
+   one exception — its <main> opens with the full-bleed .cc-hero, which is
+   meant to flow behind the header — so it's zeroed out there via the .home
+   body class WordPress already adds for the front page. */
+main {
+	margin-top: var(--cc-header-height);
+}
+
+body.home main {
+	margin-top: 0;
 }
 
 /* Header / nav */
 .cc-header {
 	position: fixed;
 	top: 0;
-	left: 0;
-	right: 0;
+	width: 100%;
 	z-index: 100;
 	background: var(--wp--preset--color--charcoal);
 }
