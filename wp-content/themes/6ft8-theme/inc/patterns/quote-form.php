@@ -72,23 +72,13 @@ return array(
 				</div>
 			</div>
 
-			<div class="cc-field-row">
-				<div class="cc-field">
-					<label for="cc_quote_service">Service needed <span class="cc-required">*</span></label>
-					<select id="cc_quote_service" name="serviceId" required>
-						<option value="">Select a service&hellip;</option>
-						' . $service_options . '
-					</select>
-					<p class="cc-field__error" data-field="serviceId"></p>
-				</div>
-				<div class="cc-field">
-					<span class="cc-field__legend">Project type <span class="cc-required">*</span></span>
-					<div class="cc-radio-row">
-						<label><input type="radio" name="projectType" value="residential" required checked /> Residential</label>
-						<label><input type="radio" name="projectType" value="commercial" /> Commercial</label>
-					</div>
-					<p class="cc-field__error" data-field="projectType"></p>
-				</div>
+			<div class="cc-field">
+				<label for="cc_quote_service">Service needed <span class="cc-required">*</span></label>
+				<select id="cc_quote_service" name="serviceId" required>
+					<option value="">Select a service&hellip;</option>
+					' . $service_options . '
+				</select>
+				<p class="cc-field__error" data-field="serviceId"></p>
 			</div>
 
 			<div class="cc-field">

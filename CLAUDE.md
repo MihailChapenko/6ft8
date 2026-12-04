@@ -184,8 +184,13 @@ Heritage Projects/Contact pages), at the user's request:
   and the Commercial Construction / Roofing services (**trashed**, restorable). The HTML sitemap's services list
   was rebuilt from published services. Their `service_type` terms stay on 3 sample projects as plain "Services
   Used" labels (not links).
-- **Still unsupported sample content** (flagged, not yet changed): "100+ Projects Completed", and "commercial"
-  wording in the hero, the About story and one FAQ answer. The old site's Square booking link couldn't be verified (bot check) and
+- **Commercial positioning removed** (user request): hero, about-intro, why-choose-us FAQ, service/project archive
+  intros, About/Testimonials page copy and the homepage SEO description
+  (`.thoughts/content/2026-12-03-remove-commercial-wording.php`). The 3 commercial/roofing sample projects and the
+  3 testimonials naming them are **trashed** (`.thoughts/content/2026-12-03-trash-commercial-roofing-projects.php`).
+  The quote form no longer asks Residential/Commercial: `CC_Lead_Handler` defaults a missing `projectType` to
+  `residential` (the §15 enum, routing table and priority rule stay in code, just unused).
+- **Still unsupported sample content** (flagged, not yet changed): "100+ Projects Completed". The old site's Square booking link couldn't be verified (bot check) and
   wasn't added; it used `info@`, the new site keeps `lewis@`.
 - New pages: About (`/about/`), Testimonials (`/testimonials/`), Terms of Use (`/terms/`), Accessibility Statement
   (`/accessibility-statement/`), HTML Sitemap (`/sitemap/`, §9.1). Privacy Policy was rewritten from WordPress's

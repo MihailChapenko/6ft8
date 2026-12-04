@@ -34,7 +34,7 @@ return array(
 				<p style="color:var(--wp--preset--color--body-gray);margin:0 0 1.5rem;">We treat every job like it&rsquo;s our own home &mdash; clear communication, honest pricing, and a crew that shows up when we say we will.</p>
 			</div>
 			<div class="cc-tabs__panel" data-tab-panel="experience">
-				<p style="color:var(--wp--preset--color--body-gray);margin:0 0 1.5rem;">From kitchen remodels to full additions, our team has handled residential and commercial projects of every size across Calgary and area.</p>
+				<p style="color:var(--wp--preset--color--body-gray);margin:0 0 1.5rem;">From door replacements and custom carpentry to full renovations and heritage restoration, we take on small to medium projects across Calgary and area.</p>
 			</div>
 			<div class="cc-tabs__panel" data-tab-panel="guarantee">
 				<p style="color:var(--wp--preset--color--body-gray);margin:0 0 1.5rem;">Every project comes with a written workmanship warranty, and we stand behind the work long after the final walkthrough.</p>

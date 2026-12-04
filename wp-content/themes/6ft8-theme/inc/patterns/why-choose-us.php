@@ -34,7 +34,7 @@ return array(
 			<details name="why-choose-us-faq">
 				<summary>How long does a typical project take?</summary>
 				<div class="cc-faq__body">
-					<p class="cc-faq__answer">Most residential renovations run 6&ndash;12 weeks depending on scope; commercial projects vary more. You will get a realistic schedule before work starts, and we flag any changes as soon as they come up.</p>
+					<p class="cc-faq__answer">Most renovations run 6&ndash;12 weeks depending on scope, and smaller carpentry jobs are often much quicker. You will get a realistic schedule before work starts, and we flag any changes as soon as they come up.</p>
 				</div>
 			</details>
 			<details name="why-choose-us-faq">

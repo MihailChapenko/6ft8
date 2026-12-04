@@ -254,7 +254,10 @@ class CC_Lead_Handler {
 			'phone'          => sanitize_text_field( (string) $request->get_param( 'phone' ) ),
 			'contactMethod'  => sanitize_key( (string) $request->get_param( 'contactMethod' ) ),
 			'serviceId'      => absint( $request->get_param( 'serviceId' ) ),
-			'projectType'    => sanitize_key( (string) $request->get_param( 'projectType' ) ),
+			// The quote form no longer asks for a project type (6ft8 does residential
+			// work only), so a missing value defaults to residential; the spec §15
+			// values are still accepted if a client sends one.
+			'projectType'    => sanitize_key( (string) ( $request->get_param( 'projectType' ) ?? 'residential' ) ),
 			'location'       => sanitize_text_field( (string) $request->get_param( 'location' ) ),
 			'budgetRange'    => sanitize_key( (string) $request->get_param( 'budgetRange' ) ),
 			'startTimeframe' => sanitize_key( (string) $request->get_param( 'startTimeframe' ) ),
