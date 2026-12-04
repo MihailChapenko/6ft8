@@ -201,6 +201,11 @@ Heritage Projects/Contact pages), at the user's request:
   `cc_render_testimonial_card()` and the permission gate remain for any future hand-entered testimonial.
 - **Still unsupported sample content** (flagged, not yet changed): "100+ Projects Completed". The old site's Square booking link couldn't be verified (bot check) and
   wasn't added; it used `info@`, the new site keeps `lewis@`.
+- **About page redesign** (`.thoughts/content/2026-12-03-about-page-redesign.php`): own template
+  `templates/page-about.html` (header, full-width `post-content` with class `cc-full-width-content`, footer — no
+  constrained layout or auto post-title); content is full-width `.cc-section`s with a 1330px `.cc-container`: hero
+  banner (H1), story + "At a Glance" `.cc-facts` panel, `.cc-values-grid` cards, `.cc-checklist` credentials. The
+  dead `quote-cta` pattern reference is gone.
 - New pages: About (`/about/`), Testimonials (`/testimonials/`), Terms of Use (`/terms/`), Accessibility Statement
   (`/accessibility-statement/`), HTML Sitemap (`/sitemap/`, §9.1). Privacy Policy was rewritten from WordPress's
   generic boilerplate to accurately describe what this codebase actually collects/stores/retains (matches
@@ -589,6 +594,12 @@ These come from the spec, or from bugs caught while building this, and are easy 
 - **`.cc-hero__panel` is `box-sizing: border-box` with the header height in its top padding.** With content-box
   sizing its `min-height: 100vh` plus padding made it taller than the hero, so the vertically centred text sat
   low under the fixed header. The split hero uses `min-height` (not `height`) so short viewports don't clip it.
+- **`main { margin-top: var(--cc-header-height) }` never applies** — `.wp-site-blocks > * { margin-block-start: 0 }`
+  out-specifies it, so inner-page content starts behind the fixed header. Page-top `.cc-cta-banner` heroes carry
+  the header offset themselves (`margin-top: var(--cc-header-height)`); inside block-rendered post content core's
+  `:root :where(.is-layout-flow) > :first-child` (0,2,0) zeroes it, hence the higher-specificity
+  `main .cc-full-width-content > .cc-cta-banner` rule. Pages on generic `page.html` (Testimonials, Blog, Contact,
+  Request a Quote, legal pages) still have their title under the header — not yet fixed.
 - **Inline `!important` beats every stylesheet rule, including stylesheet `!important`.** Many buttons carried
   `style="background:...;color:#fff !important"`, which made a hover text-colour override impossible from CSS
   (white text on a white hover fill). Put colours on a class (e.g. `cc-header__cta--accent`), not inline styles,
