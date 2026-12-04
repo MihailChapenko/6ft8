@@ -21,3 +21,6 @@ node_modules/
 vendor/
 .DS_Store
 *.log
+
+# Production deploy package (scripts/build-deploy-package.sh) — contains DB dump
+deploy/

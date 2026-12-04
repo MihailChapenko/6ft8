@@ -754,3 +754,12 @@ changes by activating the plugin/theme, checking `docker compose logs wordpress`
 relevant page — for admin screens specifically, log in via Playwright/curl as above rather than assuming a code
 read is enough. Several real bugs here (the local-time/UTC mismatch, the broken email templates, the post-submit
 form not hiding) were only caught by actually exercising the feature in a browser.
+
+**Deploy package** (production is GoDaddy cPanel hosting — full steps in `README.md` → Deploying):
+
+```bash
+rm -rf deploy && scripts/build-deploy-package.sh [https://www.6ft8construction.com]
+```
+
+DB-only content (pages, settings, routing, Rank Math) only reaches production through this export — re-running
+the `.thoughts/content/` scripts is for rebuilding a local DB, not for deploying. Lead data is never shipped.

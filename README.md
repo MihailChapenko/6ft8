@@ -132,6 +132,19 @@ construction_website_spec.md    # full project specification
 See [`construction_website_spec.md`](construction_website_spec.md) §8 for the full plugin/theme file breakdown, and
 §22–§24 for the phased execution plan.
 
+## Deploying (GoDaddy cPanel)
+
+`scripts/build-deploy-package.sh [https://www.6ft8construction.com]` builds `deploy/` (gitignored) from the running
+local stack: `6ft8-prod.sql` (all tables, `http://localhost:8080` rewritten to the live URL, dev leads/logs and
+transients emptied — the local DB is untouched) and `wp-content.zip` (theme, `6ft8-core`, Rank Math, Two-Factor,
+uploads; `cc-private` ships only its protection files). On cPanel: PHP 8.2+, fresh WordPress core in
+`public_html`, replace `wp-content` with the zip, `wp-config.php` with the new DB credentials, fresh salts,
+`$table_prefix = 'wp_'`, `DISALLOW_FILE_EDIT` and `DISABLE_WP_CRON`, then import the SQL in phpMyAdmin. After
+import: re-save Permalinks, add a 15-minute cron hitting `wp-cron.php`, configure SMTP (WP Mail SMTP), Turnstile
+keys and the Google API key's restrictions (Maps Embed + Places API (New) — the reviews are fetched server-side),
+confirm `uploads/cc-private/` returns 403, and keep the domain's MX records when switching DNS. The SQL contains the
+admin password hash and API key — never commit or share it.
+
 ## Contributing
 
 Run `./vendor/bin/phpcs --standard=phpcs.xml.dist` cleanly before committing plugin or theme changes. The
