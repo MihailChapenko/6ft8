@@ -34,6 +34,7 @@ require_once CC_CORE_PATH . 'includes/class-scheduler.php';
 require_once CC_CORE_PATH . 'includes/class-settings.php';
 require_once CC_CORE_PATH . 'includes/class-seo-schema.php';
 require_once CC_CORE_PATH . 'includes/class-security.php';
+require_once CC_CORE_PATH . 'includes/class-google-reviews.php';
 
 final class CC_Core_Plugin {
 

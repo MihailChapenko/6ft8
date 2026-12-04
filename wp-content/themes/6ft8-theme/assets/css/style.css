@@ -963,6 +963,12 @@ body.home main {
 
 .cc-testimonial cite span { color: var(--wp--preset--color--accent); font-weight: 400; }
 
+.cc-testimonial cite a { color: inherit; }
+.cc-testimonial cite .cc-testimonial__source { display: block; margin-top: 0.2rem; color: var(--wp--preset--color--body-gray); font-weight: 400; }
+.cc-testimonial__rating { color: var(--wp--preset--color--accent); letter-spacing: 0.1em; }
+
+.cc-google-reviews__summary { margin: 1.5rem 0 0; text-align: center; font-size: 0.95rem; }
+
 /* Testimonial carousel: native scroll-snap track; interactions.js adds the
    controls. Slides stretch to the tallest card so the arrows never jump. */
 .cc-carousel__track {
@@ -984,6 +990,10 @@ body.home main {
 	flex: 0 0 100%;
 	scroll-snap-align: start;
 	display: flex;
+	/* Containing block for absolutely positioned descendants (the
+	   screen-reader-text rating spans): without it they escape the track's
+	   overflow clipping and widen the whole page by the off-screen slides. */
+	position: relative;
 }
 
 .cc-carousel__slide > .cc-testimonial { flex: 1; }

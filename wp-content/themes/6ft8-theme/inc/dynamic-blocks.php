@@ -298,43 +298,97 @@ function cc_render_testimonial_card( WP_Post $testimonial ): string {
 }
 
 /**
- * Homepage testimonial carousel (§9.2 section 8): the three most recent
- * permission-granted testimonials. The track is a native CSS scroll-snap
- * row, so it is fully usable without JS (swipe/scroll/keyboard);
+ * Renders one Google review as a testimonial card. Text is shown in full and
+ * unmodified, with the author's name linked to their Google profile and a
+ * "Google review" label — the attribution Google's Places API policies
+ * require for displaying reviews.
+ */
+function cc_render_google_review_card( array $review ): string {
+	$name   = $review['author'];
+	$rating = (int) $review['rating'];
+
+	ob_start();
+	?>
+	<div class="cc-testimonial">
+		<div class="cc-testimonial__avatar" aria-hidden="true"><?php echo esc_html( mb_strtoupper( mb_substr( $name, 0, 1 ) ) ); ?></div>
+		<div>
+			<?php if ( $rating > 0 ) : ?>
+				<div class="cc-testimonial__rating">
+					<span aria-hidden="true"><?php echo esc_html( str_repeat( '★', min( 5, $rating ) ) . str_repeat( '☆', max( 0, 5 - $rating ) ) ); ?></span>
+					<span class="screen-reader-text"><?php echo esc_html( sprintf( /* translators: %d: rating out of 5 */ __( '%d out of 5 stars', '6ft8-theme' ), $rating ) ); ?></span>
+				</div>
+			<?php endif; ?>
+			<span class="cc-testimonial__quote-mark" aria-hidden="true">&ldquo;</span>
+			<blockquote><?php echo nl2br( esc_html( $review['text'] ) ); ?></blockquote>
+			<cite>
+				<?php if ( $review['author_url'] ) : ?>
+					<a href="<?php echo esc_url( $review['author_url'] ); ?>" rel="nofollow noopener" target="_blank"><?php echo esc_html( $name ); ?></a>
+				<?php else : ?>
+					<?php echo esc_html( $name ); ?>
+				<?php endif; ?>
+				<span class="cc-testimonial__source">
+					<?php
+					echo esc_html(
+						$review['relative']
+							/* translators: %s: relative date, e.g. "3 years ago" */
+							? sprintf( __( 'Google review · %s', '6ft8-theme' ), $review['relative'] )
+							: __( 'Google review', '6ft8-theme' )
+					);
+					?>
+				</span>
+			</cite>
+		</div>
+	</div>
+	<?php
+	return (string) ob_get_clean();
+}
+
+/**
+ * "5.0 ★ from 5 Google reviews — Read all on Google" summary line, shown under
+ * the carousel and the Testimonials page grid.
+ */
+function cc_render_google_reviews_summary( array $data ): string {
+	if ( ! $data['url'] ) {
+		return '';
+	}
+	$summary = $data['count'] > 0
+		/* translators: 1: average rating, 2: number of reviews */
+		? sprintf( _n( 'Rated %1$s out of 5 from %2$d Google review', 'Rated %1$s out of 5 from %2$d Google reviews', $data['count'], '6ft8-theme' ), number_format_i18n( $data['rating'], 1 ), $data['count'] )
+		: '';
+
+	return '<p class="cc-google-reviews__summary">' . ( $summary ? esc_html( $summary ) . ' &middot; ' : '' )
+		. '<a class="cc-learn-more" href="' . esc_url( $data['url'] ) . '" rel="noopener" target="_blank">' . esc_html__( 'Read all reviews on Google', '6ft8-theme' ) . ' &rarr;</a></p>';
+}
+
+/**
+ * Homepage testimonial carousel (§9.2 section 8): the three newest Google
+ * reviews (CC_Google_Reviews, 6ft8-core). The track is a native CSS
+ * scroll-snap row, so it is fully usable without JS (swipe/scroll/keyboard);
  * assets/js/interactions.js adds prev/next buttons and dots on top. No
  * autoplay: auto-advancing content needs a pause control (WCAG 2.2.2).
  */
 function cc_render_testimonial(): string {
-	$testimonials = get_posts(
-		array(
-			'post_type'      => 'testimonial',
-			'posts_per_page' => 3,
-			'orderby'        => array(
-				'menu_order' => 'ASC',
-				'date'       => 'DESC',
-			),
-			'meta_query'     => cc_permission_granted_meta_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- small CPT, no pagination concerns at this scale.
-		)
-	);
-
-	if ( ! $testimonials ) {
+	$data = class_exists( 'CC_Google_Reviews' ) ? CC_Google_Reviews::get() : null;
+	if ( ! $data || ! $data['reviews'] ) {
 		return '';
 	}
 
-	$count = count( $testimonials );
+	$reviews = array_slice( $data['reviews'], 0, 3 );
+	$count   = count( $reviews );
 
 	ob_start();
 	?>
 	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:960px;margin:0 auto;">
-		<div class="cc-carousel" role="region" aria-roledescription="carousel" aria-label="<?php esc_attr_e( 'Client testimonials', '6ft8-theme' ); ?>">
+		<div class="cc-carousel" role="region" aria-roledescription="carousel" aria-label="<?php esc_attr_e( 'Client reviews from Google', '6ft8-theme' ); ?>">
 			<div class="cc-carousel__track" tabindex="0">
-				<?php foreach ( $testimonials as $i => $testimonial ) : ?>
+				<?php foreach ( $reviews as $i => $review ) : ?>
 					<div class="cc-carousel__slide" role="group" aria-roledescription="slide" aria-label="<?php echo esc_attr( sprintf( /* translators: 1: slide number, 2: total slides */ __( '%1$d of %2$d', '6ft8-theme' ), $i + 1, $count ) ); ?>">
-						<?php echo cc_render_testimonial_card( $testimonial ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cc_render_testimonial_card() escapes its own output. ?>
+						<?php echo cc_render_google_review_card( $review ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapes its own output. ?>
 					</div>
 				<?php endforeach; ?>
 			</div>
 		</div>
+		<?php echo cc_render_google_reviews_summary( $data ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapes its own output. ?>
 	</div>
 	<?php
 	return (string) ob_get_clean();
@@ -1154,28 +1208,22 @@ function cc_render_team_grid(): string {
 }
 
 /**
- * Full testimonial grid (§9.6 Testimonials page) — unlike cc_render_testimonial()
- * (one random pick for the homepage slider), this lists every
- * permission-granted testimonial.
+ * Full testimonial list (§9.6 Testimonials page): every Google review
+ * (CC_Google_Reviews, 6ft8-core), newest first.
  */
 function cc_render_testimonial_grid(): string {
-	$testimonials = get_posts(
-		array(
-			'post_type'      => 'testimonial',
-			'posts_per_page' => -1,
-			'meta_query'     => cc_permission_granted_meta_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- small CPT, no pagination concerns at this scale.
-		)
-	);
+	$data = class_exists( 'CC_Google_Reviews' ) ? CC_Google_Reviews::get() : null;
 
 	ob_start();
 	?>
 	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:960px;margin:0 auto;display:grid;gap:1.5rem;">
-		<?php if ( empty( $testimonials ) ) : ?>
-			<p><?php esc_html_e( 'Testimonials will appear here once they are added in the dashboard.', '6ft8-theme' ); ?></p>
+		<?php if ( ! $data || ! $data['reviews'] ) : ?>
+			<p><?php esc_html_e( 'Our reviews are temporarily unavailable — please check back soon.', '6ft8-theme' ); ?></p>
 		<?php else : ?>
-			<?php foreach ( $testimonials as $testimonial ) : ?>
-				<?php echo cc_render_testimonial_card( $testimonial ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cc_render_testimonial_card() escapes its own output. ?>
+			<?php foreach ( $data['reviews'] as $review ) : ?>
+				<?php echo cc_render_google_review_card( $review ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapes its own output. ?>
 			<?php endforeach; ?>
+			<?php echo cc_render_google_reviews_summary( $data ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapes its own output. ?>
 		<?php endif; ?>
 	</div>
 	<?php
