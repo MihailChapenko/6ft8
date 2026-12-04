@@ -14,7 +14,7 @@ return array(
 	'content'    => '<!-- wp:html -->
 <div style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem) 3rem;max-width:1330px;margin:0 auto;text-align:center;">
 	<span class="cc-eyebrow" data-cc-reveal>What Clients Say</span>
-	<h2 style="font-size:clamp(1.75rem,4vw,2.5rem);margin:0;" data-cc-reveal data-cc-reveal-delay="150">Trusted By Homeowners &amp; Businesses</h2>
+	<h2 style="font-size:clamp(1.75rem,4vw,2.5rem);margin:0;" data-cc-reveal data-cc-reveal-delay="150">Trusted By Calgary Homeowners</h2>
 </div>
 <!-- /wp:html -->
 <!-- wp:cc/testimonial /-->',
