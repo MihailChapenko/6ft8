@@ -12,6 +12,7 @@ return array(
 	'title'      => __( 'Process Steps', '6ft8-theme' ),
 	'categories' => array( '6ft8' ),
 	'content'    => '<!-- wp:html -->
+<div class="cc-process-section cc-dark-section">
 <div style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);max-width:1330px;margin:0 auto;overflow:hidden;">
 	<div class="cc-process-intro">
 		<span class="cc-eyebrow" data-cc-reveal>How It Works</span>
@@ -52,6 +53,7 @@ return array(
 			<p>A walkthrough before handover confirms everything meets code and your expectations.</p>
 		</div>
 	</div>
+</div>
 </div>
 <!-- /wp:html -->',
 );

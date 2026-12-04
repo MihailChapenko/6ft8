@@ -371,7 +371,15 @@ body.home main {
 .cc-stats-bar {
 	background: var(--wp--preset--color--charcoal-darker);
 	color: var(--wp--preset--color--white);
-	padding: clamp(2.5rem, 6vw, 4rem) clamp(1.25rem, 4vw, 3rem);
+	padding: clamp(2.5rem, 6vw, 4rem) 0;
+}
+
+/* Same 1330px content container + side padding as the other sections; the
+   dark background stays full-bleed on the outer .cc-stats-bar. */
+.cc-stats-bar__inner {
+	max-width: 1330px;
+	margin: 0 auto;
+	padding: 0 clamp(1.25rem, 4vw, 3rem);
 	display: flex;
 	flex-wrap: wrap;
 	gap: 2rem;
@@ -722,6 +730,34 @@ body.home main {
 
 .cc-process p { position: relative; z-index: 1; margin: 0; color: var(--wp--preset--color--body-gray); font-size: 1rem; line-height: 1.6; max-width: 90%; }
 
+/* Process section, dark variant: full-bleed charcoal band with the light
+   palette inverted. Body copy uses body-gray-light (#a7a9ad, ~8.6:1 on
+   charcoal) and the eyebrow picks up accent-on-dark via .cc-dark-section. */
+.cc-process-section {
+	background: var(--wp--preset--color--charcoal);
+	color: var(--wp--preset--color--white);
+}
+
+.cc-process-section h2,
+.cc-process-section .cc-process h3,
+.cc-process-section .cc-process__icon {
+	color: var(--wp--preset--color--white);
+}
+
+.cc-process-section .cc-process p {
+	color: var(--wp--preset--color--body-gray-light);
+}
+
+.cc-process-section .cc-process-intro::before,
+.cc-process-section .cc-process__index {
+	color: rgba(255, 255, 255, 0.06);
+}
+
+.cc-process-section .cc-process::before,
+.cc-process-section .cc-process__step::before {
+	background: rgba(255, 255, 255, 0.2);
+}
+
 /* FAQ accordion (native disclosure).
    Smooth open/close animates the UA-supplied ::details-content pseudo-
    element (Chrome 131+, Safari 18.2+). A <details>'s non-summary content
@@ -937,7 +973,7 @@ body.home main {
 	background: linear-gradient(145deg, #2c2c2c, #101010);
 }
 
-/* Why-choose-us / service-area two-column sections collapse on mobile */
+/* Two-column (.cc-split-2col) sections collapse on mobile */
 @media (max-width: 781px) {
 	.cc-split-2col { grid-template-columns: 1fr !important; }
 	.cc-why-media { margin-top: 0; }

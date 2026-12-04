@@ -14,6 +14,7 @@ return array(
 	'categories' => array( '6ft8' ),
 	'content'    => '<!-- wp:html -->
 <div class="cc-stats-bar">
+<div class="cc-stats-bar__inner">
 	<div>
 		<div class="cc-stats-bar__figure cc-count" data-cc-count="8" data-cc-suffix="+">8+</div>
 		<div class="cc-stats-bar__label">Years in Business</div>
@@ -30,6 +31,7 @@ return array(
 		<div class="cc-stats-bar__figure">COR</div>
 		<div class="cc-stats-bar__label">Certified Safety Program</div>
 	</div>
+</div>
 </div>
 <!-- /wp:html -->',
 );

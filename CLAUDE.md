@@ -51,6 +51,8 @@ and phased plan (§22–§24) laid out there.
 - `theme.json` — charcoal/white/orange palette + typography tokens.
 - 11 of the 12 §9.2 Home sections as block patterns (`inc/patterns/*.php`), each registered under the `6ft8` pattern
   category. `faq-accordion.php` is built but not used on the homepage — reserved for reuse on service pages.
+  The service-area ("Where We Work", §9.2) pattern was **removed at the user's request** (2026-12-03); the
+  homepage now ends with testimonials. `cc_get_maps_embed_url()` stays — the Contact page's `contact-info` uses it.
 - `inc/dynamic-blocks.php` — server-rendered blocks (`cc/service-cards`, `cc/project-cards`, `cc/testimonial`,
   `cc/service-detail`, `cc/project-detail`, `cc/service-archive-grid`, `cc/project-archive-grid`,
   `cc/related-posts`, `cc/post-meta-header`, and more) that pull live data from the CPTs — chosen over
@@ -366,6 +368,11 @@ re-implemented as original vanilla CSS/JS — no jQuery/AOS/Swiper/counterUp (th
   In why-choose-us the grid is `align-items: start` and the image is `.cc-why-media` (fixed 4:3, top-aligned
   with the H2, matching the reference) — a vertically centred image drifted ~13px on every FAQ click as the
   column height animated. It's still a gradient placeholder until a real photo exists.
+- **Later layout tweaks (user requests)**: the stats bar has a `.cc-stats-bar__inner` 1330px content container
+  (content-box, matching the other sections' `max-width:1330px` + side padding) inside the full-bleed dark band;
+  the process section is now a dark band (`.cc-process-section.cc-dark-section` wrapper in
+  `process-steps.php`, inverted palette in `style.css`) — on service pages it sits right above the footer, which
+  stays distinguishable because the band is `charcoal` and the footer `charcoal-darker`.
 - **Scroll-reveal**: `data-cc-reveal` (+ optional `data-cc-reveal-delay`) on section eyebrows/H2s in 6 patterns.
   Progressive enhancement: hidden only under `html.cc-reveal-ready` *and* `prefers-reduced-motion:
   no-preference`; elements in view at load or already scrolled past (End key, restored scroll) reveal
