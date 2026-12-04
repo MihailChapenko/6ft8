@@ -190,6 +190,10 @@ Heritage Projects/Contact pages), at the user's request:
   3 testimonials naming them are **trashed** (`.thoughts/content/2026-12-03-trash-commercial-roofing-projects.php`).
   The quote form no longer asks Residential/Commercial: `CC_Lead_Handler` defaults a missing `projectType` to
   `residential` (the §15 enum, routing table and priority rule stay in code, just unused).
+- **Google reviews** (`.thoughts/content/2026-12-03-google-review-testimonials.php`): the 4 customer reviews on the
+  Google Business Profile (all 5★) exist as **draft** testimonials (name, rating, "Google review") with **no review
+  text** — it wasn't copied; staff paste it in once the reviewer agrees (§11.5), tick permission and publish. A 5th
+  review on the profile is from the site's developer and was deliberately not added.
 - **Still unsupported sample content** (flagged, not yet changed): "100+ Projects Completed". The old site's Square booking link couldn't be verified (bot check) and
   wasn't added; it used `info@`, the new site keeps `lewis@`.
 - New pages: About (`/about/`), Testimonials (`/testimonials/`), Terms of Use (`/terms/`), Accessibility Statement
@@ -410,6 +414,10 @@ re-implemented as original vanilla CSS/JS — no jQuery/AOS/Swiper/counterUp (th
   a `screen-reader-text` span, animated digits are `aria-hidden`.
 - **Reduced motion**: every transition is either in the single `@media (prefers-reduced-motion: reduce)` block at
   the end of `style.css` or lives inside a `no-preference` block — keep it that way when adding motion.
+- **Testimonial carousel** (`cc/testimonial`, homepage): the 3 newest permission-granted testimonials in a native
+  CSS scroll-snap track (`.cc-carousel__track`, works without JS); `initCarousels()` in `interactions.js` adds
+  prev/next arrows and dots synced to scroll position. **No autoplay** on purpose — auto-advancing content needs a
+  pause control (WCAG 2.2.2). Shows 2 slides until a Google-review draft is published.
 - **Verified** with Claude in Chrome: axe-core 4.14 zero violations on 20 pages at 1280px and 375px, no JS errors,
   no 375px overflow, each effect measured (header height, FAQ height samples, counter values, hover transforms).
 

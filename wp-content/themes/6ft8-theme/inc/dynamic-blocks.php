@@ -297,33 +297,44 @@ function cc_render_testimonial_card( WP_Post $testimonial ): string {
 	return (string) ob_get_clean();
 }
 
+/**
+ * Homepage testimonial carousel (§9.2 section 8): the three most recent
+ * permission-granted testimonials. The track is a native CSS scroll-snap
+ * row, so it is fully usable without JS (swipe/scroll/keyboard);
+ * assets/js/interactions.js adds prev/next buttons and dots on top. No
+ * autoplay: auto-advancing content needs a pause control (WCAG 2.2.2).
+ */
 function cc_render_testimonial(): string {
 	$testimonials = get_posts(
 		array(
 			'post_type'      => 'testimonial',
-			'posts_per_page' => 1,
-			'orderby'        => 'rand',
+			'posts_per_page' => 3,
+			'orderby'        => array(
+				'menu_order' => 'ASC',
+				'date'       => 'DESC',
+			),
 			'meta_query'     => cc_permission_granted_meta_query(), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- small CPT, no pagination concerns at this scale.
 		)
 	);
 
-	$testimonial = $testimonials[0] ?? null;
+	if ( ! $testimonials ) {
+		return '';
+	}
+
+	$count = count( $testimonials );
 
 	ob_start();
 	?>
 	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:960px;margin:0 auto;">
-		<?php if ( $testimonial ) : ?>
-			<?php echo cc_render_testimonial_card( $testimonial ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cc_render_testimonial_card() escapes its own output. ?>
-		<?php else : ?>
-			<div class="cc-testimonial">
-				<div class="cc-testimonial__avatar">A</div>
-				<div>
-					<span class="cc-testimonial__quote-mark">&ldquo;</span>
-					<blockquote><?php esc_html_e( 'The 6ft8 team was professional from the first site visit through final walkthrough. Clear communication and quality work throughout.', '6ft8-theme' ); ?></blockquote>
-					<cite><?php esc_html_e( 'A. Smith, Homeowner', '6ft8-theme' ); ?></cite>
-				</div>
+		<div class="cc-carousel" role="region" aria-roledescription="carousel" aria-label="<?php esc_attr_e( 'Client testimonials', '6ft8-theme' ); ?>">
+			<div class="cc-carousel__track" tabindex="0">
+				<?php foreach ( $testimonials as $i => $testimonial ) : ?>
+					<div class="cc-carousel__slide" role="group" aria-roledescription="slide" aria-label="<?php echo esc_attr( sprintf( /* translators: 1: slide number, 2: total slides */ __( '%1$d of %2$d', '6ft8-theme' ), $i + 1, $count ) ); ?>">
+						<?php echo cc_render_testimonial_card( $testimonial ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cc_render_testimonial_card() escapes its own output. ?>
+					</div>
+				<?php endforeach; ?>
 			</div>
-		<?php endif; ?>
+		</div>
 	</div>
 	<?php
 	return (string) ob_get_clean();

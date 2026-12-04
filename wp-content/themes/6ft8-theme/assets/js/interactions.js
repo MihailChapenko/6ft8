@@ -391,12 +391,98 @@
 		}
 	}
 
+	/**
+	 * Testimonial carousel controls. The track already scrolls/snaps natively;
+	 * this adds prev/next buttons and dots, and keeps them in sync with the
+	 * current slide however it was reached (button, swipe, keyboard scroll).
+	 */
+	function initCarousels() {
+		document.querySelectorAll( '.cc-carousel' ).forEach( function ( carousel ) {
+			var track = carousel.querySelector( '.cc-carousel__track' );
+			var slides = track ? track.querySelectorAll( '.cc-carousel__slide' ) : [];
+			if ( slides.length < 2 ) {
+				return;
+			}
+
+			var controls = document.createElement( 'div' );
+			controls.className = 'cc-carousel__controls';
+
+			function makeArrow( dir, label, glyph ) {
+				var b = document.createElement( 'button' );
+				b.type = 'button';
+				b.className = 'cc-carousel__arrow cc-carousel__arrow--' + dir;
+				b.setAttribute( 'aria-label', label );
+				var g = document.createElement( 'span' );
+				g.setAttribute( 'aria-hidden', 'true' );
+				g.textContent = glyph;
+				b.appendChild( g );
+				return b;
+			}
+
+			var prev = makeArrow( 'prev', 'Previous testimonial', '\u2190' );
+			var next = makeArrow( 'next', 'Next testimonial', '\u2192' );
+			var dotsWrap = document.createElement( 'div' );
+			dotsWrap.className = 'cc-carousel__dots';
+			var dots = [];
+
+			function goTo( i ) {
+				track.scrollTo( { left: slides[ i ].offsetLeft - track.offsetLeft, top: 0 } );
+			}
+
+			slides.forEach( function ( slide, i ) {
+				var d = document.createElement( 'button' );
+				d.type = 'button';
+				d.className = 'cc-carousel__dot';
+				d.setAttribute( 'aria-label', 'Show testimonial ' + ( i + 1 ) );
+				d.addEventListener( 'click', function () {
+					goTo( i );
+				} );
+				dots.push( d );
+				dotsWrap.appendChild( d );
+			} );
+
+			controls.appendChild( prev );
+			controls.appendChild( dotsWrap );
+			controls.appendChild( next );
+			carousel.appendChild( controls );
+
+			function current() {
+				return Math.round( track.scrollLeft / track.clientWidth );
+			}
+
+			function sync() {
+				var c = Math.max( 0, Math.min( slides.length - 1, current() ) );
+				dots.forEach( function ( d, i ) {
+					d.setAttribute( 'aria-current', i === c ? 'true' : 'false' );
+				} );
+				prev.disabled = c === 0;
+				next.disabled = c === slides.length - 1;
+			}
+
+			prev.addEventListener( 'click', function () {
+				goTo( Math.max( 0, current() - 1 ) );
+			} );
+			next.addEventListener( 'click', function () {
+				goTo( Math.min( slides.length - 1, current() + 1 ) );
+			} );
+
+			var raf = 0;
+			track.addEventListener( 'scroll', function () {
+				cancelAnimationFrame( raf );
+				raf = requestAnimationFrame( sync );
+			}, { passive: true } );
+			window.addEventListener( 'resize', sync );
+			sync();
+		} );
+	}
+
 	function init() {
 		initHeaderScroll();
 		initBackToTop();
 		initScrollIndicator();
 		initScrollReveal();
 		initCounters();
+		initCarousels();
 	}
 
 	if ( document.readyState === 'loading' ) {
