@@ -17,7 +17,7 @@ return array(
 	'title'      => __( 'Why Choose Us', '6ft8-theme' ),
 	'categories' => array( '6ft8' ),
 	'content'    => '<!-- wp:html -->
-<div class="cc-split-2col" style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);max-width:1330px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center;overflow:hidden;">
+<div class="cc-split-2col" style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);max-width:1330px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:start;overflow:hidden;">
 	<div>
 		<div class="cc-about-heading" data-watermark="Quality">
 			<span class="cc-eyebrow" data-cc-reveal>Why 6ft8</span>
@@ -51,7 +51,7 @@ return array(
 			</details>
 		</div>
 	</div>
-	<div style="min-height:320px;background:linear-gradient(145deg,#2c2c2c,#101010);"></div>
+	<div class="cc-why-media" aria-hidden="true"></div>
 </div>
 <!-- /wp:html -->',
 );

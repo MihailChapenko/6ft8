@@ -927,9 +927,20 @@ body.home main {
 
 .cc-testimonial cite span { color: var(--wp--preset--color--accent); font-weight: 400; }
 
+/* Why-choose-us image: fixed 4:3 size, top-aligned with the H2 (the grid is
+   align-items: start), so it never moves or resizes while the FAQ beside it
+   opens and closes. The top margin skips the eyebrow line above the H2. */
+.cc-why-media {
+	width: 100%;
+	aspect-ratio: 4 / 3;
+	margin-top: 2.25rem;
+	background: linear-gradient(145deg, #2c2c2c, #101010);
+}
+
 /* Why-choose-us / service-area two-column sections collapse on mobile */
 @media (max-width: 781px) {
 	.cc-split-2col { grid-template-columns: 1fr !important; }
+	.cc-why-media { margin-top: 0; }
 }
 
 /* Footer CTA + footer */

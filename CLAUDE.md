@@ -363,6 +363,9 @@ re-implemented as original vanilla CSS/JS — no jQuery/AOS/Swiper/counterUp (th
   `alt=""` — the card's own title already names it (axe `image-redundant-alt`).
 - **FAQ**: exclusive-open via `<details name="...">`, height animated with `::details-content` +
   `interpolate-size` (Chromium/Safari; Firefox snaps — graceful).
+  In why-choose-us the grid is `align-items: start` and the image is `.cc-why-media` (fixed 4:3, top-aligned
+  with the H2, matching the reference) — a vertically centred image drifted ~13px on every FAQ click as the
+  column height animated. It's still a gradient placeholder until a real photo exists.
 - **Scroll-reveal**: `data-cc-reveal` (+ optional `data-cc-reveal-delay`) on section eyebrows/H2s in 6 patterns.
   Progressive enhancement: hidden only under `html.cc-reveal-ready` *and* `prefers-reduced-motion:
   no-preference`; elements in view at load or already scrolled past (End key, restored scroll) reveal
