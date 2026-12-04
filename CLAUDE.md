@@ -179,9 +179,13 @@ Heritage Projects/Contact pages), at the user's request:
   were deliberately not published.
 - DB-only changes aren't in git: the WP-CLI scripts that made them are in `.thoughts/content/` (run with
   `docker compose run --rm -T wpcli wp eval-file - < <script>`; the services script is idempotent).
-- **Still unsupported sample content** (flagged to the user, not yet changed): the 4-person team (old site speaks
-  as one person), "Commercial Construction" and "Roofing" services, "100+ Projects Completed", and the hero's
-  "Residential and commercial" line. The old site's Square booking link couldn't be verified (bot check) and
+- **Removed at the user's request** (`.thoughts/content/2026-12-03-remove-team-commercial-roofing.php`): the About
+  page team section (the 4 `team_member` posts still exist but render nowhere; footer "Our Team" link removed)
+  and the Commercial Construction / Roofing services (**trashed**, restorable). The HTML sitemap's services list
+  was rebuilt from published services. Their `service_type` terms stay on 3 sample projects as plain "Services
+  Used" labels (not links).
+- **Still unsupported sample content** (flagged, not yet changed): "100+ Projects Completed", and "commercial"
+  wording in the hero, the About story and one FAQ answer. The old site's Square booking link couldn't be verified (bot check) and
   wasn't added; it used `info@`, the new site keeps `lewis@`.
 - New pages: About (`/about/`), Testimonials (`/testimonials/`), Terms of Use (`/terms/`), Accessibility Statement
   (`/accessibility-statement/`), HTML Sitemap (`/sitemap/`, §9.1). Privacy Policy was rewritten from WordPress's
