@@ -63,7 +63,7 @@ return array(
 
 			<p class="cc-form__banner" role="alert" hidden></p>
 
-			<button type="submit" class="cc-header__cta" style="background:var(--wp--preset--color--accent);color:#fff !important;border:none;cursor:pointer;">
+			<button type="submit" class="cc-header__cta cc-header__cta--accent" style="border:none;cursor:pointer;">
 				Send Message
 			</button>
 		</form>

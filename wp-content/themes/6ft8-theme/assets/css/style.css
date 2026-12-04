@@ -57,6 +57,13 @@ body.home main {
 	margin-top: 0;
 }
 
+/* In-page anchor targets (e.g. the scroll indicator's #about jump) would
+   otherwise land at viewport top 0, hidden under the fixed header. Give
+   every id'd element enough top margin on scroll to clear the header. */
+[id] {
+	scroll-margin-top: calc(var(--cc-header-height) + 1rem);
+}
+
 /* Header / nav */
 .cc-header {
 	position: fixed;
@@ -74,6 +81,20 @@ body.home main {
 	min-height: var(--cc-header-height);
 	padding: 1rem clamp(1.25rem, 4vw, 3rem);
 	box-sizing: border-box;
+	transition: padding 0.3s ease, min-height 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Compact state added by interactions.js at scrollY > 50. Padding alone
+   doesn't shrink the bar — min-height: var(--cc-header-height) = 5.5rem is
+   the actual floor, so we lower it here as well. Target ~72px fits the
+   49px logo and 41px CTA with room to spare. --cc-header-height (and
+   therefore main's reserved top margin) is NOT changed — that would shift
+   page content and cause CLS. */
+.cc-header--scrolled .cc-header__bar {
+	min-height: 4.5rem;
+	padding-top: 0.5rem;
+	padding-bottom: 0.5rem;
+	box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
 }
 
 .cc-logo {
@@ -124,6 +145,7 @@ body.home main {
 	font-weight: 700;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
+	transition: color 0.25s ease;
 }
 
 .cc-nav a:hover {
@@ -137,12 +159,18 @@ body.home main {
 	letter-spacing: 0.02em;
 	text-decoration: none !important;
 	white-space: nowrap;
+	transition: color 0.25s ease;
 }
 
 .cc-header__phone:hover {
 	color: var(--wp--preset--color--accent);
 }
 
+/* Slide-up fill: a ::before pseudo-element starts translated below the
+   button and animates up on hover. isolation: isolate scopes z-index: -1 so
+   the fill paints above the button's own (possibly inline) background but
+   below the in-flow text, which keeps the label readable mid-animation
+   regardless of which background variant the instance carries. */
 .cc-header__cta {
 	display: inline-flex;
 	align-items: center;
@@ -156,11 +184,77 @@ body.home main {
 	text-transform: uppercase;
 	text-decoration: none !important;
 	white-space: nowrap;
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
 }
 
+.cc-header__cta::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: var(--wp--preset--color--accent);
+	z-index: -1;
+	transform: translateY(101%);
+	transition: transform 0.35s ease;
+	pointer-events: none;
+}
+
+.cc-header__cta:hover::before {
+	transform: translateY(0);
+}
+
+/* The instant background/color swap is deliberately kept — it's the
+   reduced-motion fallback once the ::before transition is suppressed below. */
 .cc-header__cta:hover {
 	background: var(--wp--preset--color--accent);
 	color: var(--wp--preset--color--white) !important;
+}
+
+/* Applied to CTAs whose resting background is accent orange (hero
+   Request a Quote, footer CTA, form submit buttons, 404 Home). Resting
+   background and text color live here, not as inline style attributes —
+   an inline style="color:#fff !important" beats every stylesheet rule
+   including the dark-context hover override below, which produced a
+   white-on-white hover in the footer/hero.
+
+   The two !important on color here are not avoidable: the base
+   .cc-header__cta rule carries color: charcoal !important (so <a> links
+   don't inherit WP's blue link color), and a non-!important class
+   declaration would lose to it even though the modifier has the same
+   specificity. Keeping color: white !important on the modifier, same
+   specificity as the base, later source order — the modifier wins. */
+.cc-header__cta--accent {
+	background: var(--wp--preset--color--accent);
+	color: var(--wp--preset--color--white) !important;
+}
+
+.cc-header__cta--accent::before {
+	background: var(--wp--preset--color--charcoal);
+}
+
+.cc-header__cta--accent:hover {
+	background: var(--wp--preset--color--charcoal);
+	color: var(--wp--preset--color--white) !important;
+}
+
+/* Dark-background contexts (hero, footer, in-page dark sections, CTA
+   banner) — the charcoal fill above would disappear into the surrounding
+   charcoal. Swap to a white fill with charcoal text for a visible hover.
+   Charcoal on white = 18:1, well above AA. */
+.cc-hero .cc-header__cta--accent::before,
+.cc-footer .cc-header__cta--accent::before,
+.cc-dark-section .cc-header__cta--accent::before,
+.cc-cta-banner .cc-header__cta--accent::before {
+	background: var(--wp--preset--color--white);
+}
+
+.cc-hero .cc-header__cta--accent:hover,
+.cc-footer .cc-header__cta--accent:hover,
+.cc-dark-section .cc-header__cta--accent:hover,
+.cc-cta-banner .cc-header__cta--accent:hover {
+	background: var(--wp--preset--color--white);
+	color: var(--wp--preset--color--charcoal) !important;
 }
 
 .cc-nav-toggle {
@@ -329,7 +423,30 @@ body.home main {
 
 .cc-card__icon svg { width: 1.6rem; height: 1.6rem; }
 
-.cc-card h3 { margin: 0; font-size: 1.1rem; }
+.cc-card h3 { margin: 0; font-size: 1.1rem; transition: color 0.25s ease; }
+
+.cc-card:hover h3 { color: var(--wp--preset--color--accent); }
+
+/* Wrapper for team-card featured images (dynamic-blocks.php
+   cc_render_team_grid). overflow: hidden is the stop for the scale hover —
+   without it the image spills the card. The transition is intentionally
+   slow (1.3s) to match the reference's leisurely image zoom. .cc-card is
+   shared with related-post and FAQ cards, which have no photo — the hover
+   rule only fires when .cc-card__photo exists, so those are unaffected. */
+.cc-card__photo {
+	display: block;
+	overflow: hidden;
+}
+
+.cc-card__photo img {
+	display: block;
+	width: 100%;
+	transition: transform 1.3s ease;
+}
+
+.cc-card:hover .cc-card__photo img {
+	transform: scale(1.15);
+}
 
 .cc-card p { margin: 0; color: var(--wp--preset--color--body-gray); font-size: 0.95rem; }
 
@@ -340,6 +457,12 @@ body.home main {
 	font-weight: 700;
 	font-size: 0.9rem;
 	text-decoration: none;
+	transition: color 0.25s ease, gap 0.25s ease;
+}
+
+.cc-learn-more:hover {
+	color: var(--wp--preset--color--accent);
+	gap: 0.6rem;
 }
 
 /* Homepage services grid — image + content row per card, same shared
@@ -373,6 +496,7 @@ body.home main {
 .cc-service-card__media {
 	flex: 0 0 auto;
 	width: 6.5rem;
+	overflow: hidden;
 }
 
 .cc-service-card__media img {
@@ -380,6 +504,11 @@ body.home main {
 	width: 100%;
 	height: 6.5rem;
 	object-fit: cover;
+	transition: transform 0.4s ease;
+}
+
+.cc-service-card:hover .cc-service-card__media img {
+	transform: scale(1.05);
 }
 
 .cc-service-card__body { min-width: 0; }
@@ -389,6 +518,11 @@ body.home main {
 	padding-bottom: 0.9rem;
 	font-size: 1.1rem;
 	border-bottom: 1px solid var(--wp--preset--color--border);
+	transition: color 0.25s ease;
+}
+
+.cc-service-card:hover .cc-service-card__body h3 {
+	color: var(--wp--preset--color--accent);
 }
 
 .cc-service-card__body p {
@@ -450,7 +584,11 @@ body.home main {
 	transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
-.cc-tabs__btn:hover { border-color: var(--wp--preset--color--charcoal); }
+.cc-tabs__btn:hover {
+	background: var(--wp--preset--color--charcoal);
+	color: var(--wp--preset--color--white);
+	border-color: var(--wp--preset--color--charcoal);
+}
 
 .cc-tabs__btn.is-active {
 	background: var(--wp--preset--color--charcoal);
@@ -575,10 +713,49 @@ body.home main {
 
 .cc-process p { position: relative; z-index: 1; margin: 0; color: var(--wp--preset--color--body-gray); font-size: 1rem; line-height: 1.6; max-width: 90%; }
 
-/* FAQ accordion (native disclosure) */
+/* FAQ accordion (native disclosure).
+   Smooth open/close animates the UA-supplied ::details-content pseudo-
+   element (Chrome 131+, Safari 18.2+). A <details>'s non-summary content
+   is rendered inside that pseudo and is content-visibility-toggled on
+   open/close, so animating anything on <details> itself (padding,
+   height, grid-template-rows) doesn't move the visible content. Two
+   pieces are required together:
+     1. interpolate-size: allow-keywords on <details> — lets block-size:
+        auto participate in a transition (CSS Values 4).
+     2. transition on ::details-content's block-size AND content-visibility
+        (the latter via allow-discrete, so visibility stays on while
+        height animates to zero on close).
+   Wrapped in @supports selector(::details-content) and
+   @media (prefers-reduced-motion: no-preference); unsupported browsers
+   and reduced-motion users get the native instant open/close. The
+   .cc-faq__body wrapper is left in the markup as a padding/semantic
+   hook even though it's no longer load-bearing for the animation. */
 .cc-faq details {
 	border-bottom: 1px solid var(--wp--preset--color--border);
 	padding: 1.25rem 0;
+}
+
+@supports selector(::details-content) {
+	@media (prefers-reduced-motion: no-preference) {
+		.cc-faq details {
+			interpolate-size: allow-keywords;
+		}
+
+		.cc-faq details::details-content {
+			block-size: 0;
+			overflow: hidden;
+			transition: block-size 0.35s ease, content-visibility 0.35s allow-discrete;
+		}
+
+		.cc-faq details[open]::details-content {
+			block-size: auto;
+		}
+	}
+}
+
+.cc-faq__body {
+	overflow: hidden;
+	min-height: 0;
 }
 
 .cc-faq summary {
@@ -636,8 +813,44 @@ body.home main {
 	text-decoration: none !important;
 }
 
+/* Darken the lower half of the card so the white caption text stays
+   readable over any thumbnail. For photo-less cards the existing
+   .cc-project-card gradient background still shows — this ::after only
+   adds a bottom-to-top shadow layer. */
+.cc-project-card::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(to bottom, transparent 40%, rgba(0, 0, 0, 0.65) 100%);
+	z-index: 1;
+	pointer-events: none;
+}
+
+/* Thumbnail layer: fills the card behind .cc-project-card__body, scales
+   up on hover. Only rendered when the project has a featured image
+   (see cc_render_project_cards / cc_render_project_archive_grid). */
+.cc-project-card__img {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	z-index: 0;
+}
+
+.cc-project-card__img img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+	transition: transform 0.5s ease;
+}
+
+.cc-project-card:hover .cc-project-card__img img {
+	transform: scale(1.05);
+}
+
 .cc-project-card__body {
 	position: relative;
+	z-index: 2;
 	padding: 1.5rem;
 }
 
@@ -650,7 +863,11 @@ body.home main {
 	margin-bottom: 0.35rem;
 }
 
-.cc-project-card h3 { margin: 0; font-size: 1.15rem; color: var(--wp--preset--color--white); }
+.cc-project-card h3 {
+	margin: 0;
+	font-size: 1.15rem;
+	color: var(--wp--preset--color--white);
+}
 
 /* Testimonial */
 .cc-testimonial {
@@ -1235,4 +1452,191 @@ body.cc-lightbox-open {
 .cc-cookie-banner__accept {
 	background: var(--wp--preset--color--accent) !important;
 	border-color: var(--wp--preset--color--accent) !important;
+}
+
+/* Back-to-top button — injected by interactions.js. [hidden] (browser
+   default display: none !important) keeps the button out of the a11y tree
+   when scroll is near zero; JS toggles the attribute plus the .is-visible
+   class across two rAF frames so the opacity/transform transition runs
+   both directions. bottom offset reserves space for the cookie banner
+   while it's present — see interactions.js's cookie-banner avoidance
+   block for how --cc-back-to-top-offset is set/cleared. */
+.cc-back-to-top {
+	position: fixed;
+	bottom: calc(2rem + var(--cc-back-to-top-offset, 0px));
+	right: 1.5rem;
+	z-index: 150;
+	width: 3rem;
+	height: 3rem;
+	border-radius: 50%;
+	background: var(--wp--preset--color--accent-on-dark);
+	color: var(--wp--preset--color--white);
+	border: none;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	opacity: 0;
+	transform: translateY(0.75rem);
+	transition: opacity 0.3s ease, transform 0.3s ease, bottom 0.25s ease;
+}
+
+.cc-back-to-top.is-visible {
+	opacity: 1;
+	transform: translateY(0);
+}
+
+.cc-back-to-top:focus-visible {
+	outline: 3px solid var(--wp--preset--color--white);
+	outline-offset: 3px;
+}
+
+/* Hero scroll indicator — mouse-outline + dot. The dot's up/down bounce is
+   infinite and so is gated behind prefers-reduced-motion: no-preference per
+   WCAG 2.3.3; under reduce, the dot is static. */
+/* Inside .cc-hero__panel (a column flex container with the default
+   align-items: stretch) an inline-flex child would still stretch to the
+   full cross-axis width — align-self: flex-start is what actually shrinks
+   the clickable surface to the icon+label and left-aligns it with the
+   hero text above. */
+.cc-scroll-indicator {
+	display: inline-flex;
+	flex-direction: column;
+	align-items: center;
+	align-self: flex-start;
+	gap: 0.5rem;
+	margin-top: 2.5rem;
+	color: var(--wp--preset--color--body-gray-light);
+	text-decoration: none;
+	font-size: 0.7rem;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	background: none;
+	border: none;
+	cursor: pointer;
+}
+
+.cc-scroll-indicator:hover,
+.cc-scroll-indicator:focus-visible {
+	color: var(--wp--preset--color--white);
+}
+
+.cc-scroll-indicator:focus-visible {
+	outline: 2px solid var(--wp--preset--color--accent-on-dark);
+	outline-offset: 6px;
+}
+
+.cc-scroll-indicator__icon {
+	width: 24px;
+	height: 36px;
+	border: 2px solid currentColor;
+	border-radius: 12px;
+	position: relative;
+	display: block;
+}
+
+.cc-scroll-indicator__dot {
+	width: 4px;
+	height: 4px;
+	border-radius: 50%;
+	background: currentColor;
+	position: absolute;
+	left: 50%;
+	top: 6px;
+	transform: translateX(-50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.cc-scroll-indicator__dot {
+		animation: cc-scroll-dot 1.4s ease-in-out infinite;
+	}
+
+	@keyframes cc-scroll-dot {
+		0%, 100% {
+			transform: translateX(-50%) translateY(0);
+			opacity: 0.5;
+		}
+		50% {
+			transform: translateX(-50%) translateY(8px);
+			opacity: 1;
+		}
+	}
+}
+
+/* Scroll-reveal — only active once interactions.js has added the
+   cc-reveal-ready class to <html>. Without JS the class never appears,
+   the opacity-0 rule never applies, every heading/eyebrow stays
+   visible. The rules live inside @media (prefers-reduced-motion:
+   no-preference) so the hide is also inert under reduce — AT and
+   sighted users both see full content with no animation. opacity: 0
+   does not remove content from the accessibility tree, so axe's
+   hidden-content rule will not fire on pre-reveal elements, and
+   interactions.js's initScrollReveal marks any element already in the
+   initial viewport .is-visible synchronously with adding
+   cc-reveal-ready so there's no flash-of-hidden on page load. */
+@media (prefers-reduced-motion: no-preference) {
+	.cc-reveal-ready [data-cc-reveal]:not(.is-visible) {
+		opacity: 0;
+		transform: translateY(24px);
+	}
+
+	.cc-reveal-ready [data-cc-reveal].is-visible {
+		transition: opacity 0.7s ease, transform 0.7s ease;
+		transition-delay: var(--cc-reveal-delay, 0ms);
+	}
+}
+
+/* Count-up counters — the inner spans are swapped in by
+   initCounters(). aria-label on the outer .cc-count keeps the real
+   value (e.g. "8+") available to AT throughout the animation, while
+   the two inner spans are aria-hidden so screen readers never read
+   mid-animation digits. If JS never ran, the original PHP-rendered
+   text stays in place — visible to everyone and announced by AT. */
+.cc-count__display,
+.cc-count__suffix {
+	display: inline;
+}
+
+/* Reduced-motion exceptions — one centralized block at the bottom of the
+   interaction additions so every suppressed transition is auditable in one
+   place. Later phases append to this block as they add new transitions. The
+   existing instant-color hover fallbacks (e.g. .cc-header__cta:hover's
+   background swap) remain visible so the hover state is still perceptible
+   without motion. */
+@media (prefers-reduced-motion: reduce) {
+	.cc-nav a,
+	.cc-header__phone {
+		transition: none;
+	}
+
+	.cc-header__cta::before {
+		transition: none;
+	}
+
+	.cc-tabs__btn {
+		transition: none;
+	}
+
+	.cc-learn-more {
+		transition: none;
+	}
+
+	.cc-header__bar {
+		transition: none;
+	}
+
+	.cc-back-to-top {
+		transition: none;
+	}
+
+	.cc-service-card__media img,
+	.cc-card__photo img,
+	.cc-project-card__img img {
+		transition: none;
+	}
+
+	.cc-service-card__body h3,
+	.cc-card h3 {
+		transition: none;
+	}
 }

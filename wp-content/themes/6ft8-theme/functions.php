@@ -51,6 +51,7 @@ add_action(
 		wp_enqueue_style( '6ft8-theme-style', get_stylesheet_uri(), array(), cc_theme_asset_version( 'style.css' ) );
 		wp_enqueue_style( '6ft8-theme-components', get_theme_file_uri( 'assets/css/style.css' ), array( '6ft8-theme-style' ), cc_theme_asset_version( 'assets/css/style.css' ) );
 		wp_enqueue_script( '6ft8-theme-nav', get_theme_file_uri( 'assets/js/nav.js' ), array(), cc_theme_asset_version( 'assets/js/nav.js' ), true );
+		wp_enqueue_script( '6ft8-theme-interactions', get_theme_file_uri( 'assets/js/interactions.js' ), array(), cc_theme_asset_version( 'assets/js/interactions.js' ), true );
 		wp_enqueue_script( '6ft8-theme-forms', get_theme_file_uri( 'assets/js/forms.js' ), array(), cc_theme_asset_version( 'assets/js/forms.js' ), true );
 
 		// Matches cookie-consent.php's own skip condition — no point loading this once a choice already exists.

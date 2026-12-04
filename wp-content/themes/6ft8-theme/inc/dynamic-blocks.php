@@ -222,6 +222,11 @@ function cc_render_project_cards(): string {
 				<?php foreach ( $projects as $project ) : ?>
 					<?php $cities = get_the_terms( $project, 'project_city' ); ?>
 					<a class="cc-project-card" href="<?php echo esc_url( get_permalink( $project ) ); ?>">
+						<?php if ( has_post_thumbnail( $project ) ) : ?>
+							<div class="cc-project-card__img">
+								<?php echo get_the_post_thumbnail( $project, 'large', array( 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_the_post_thumbnail() escapes its own output. ?>
+							</div>
+						<?php endif; ?>
 						<div class="cc-project-card__body">
 							<?php if ( ! empty( $cities ) && ! is_wp_error( $cities ) ) : ?>
 								<span class="cc-project-card__tag"><?php echo esc_html( $cities[0]->name ); ?></span>
@@ -410,6 +415,11 @@ function cc_render_service_detail(): string {
 				<div class="cc-project-row">
 					<?php foreach ( $related_projects as $project ) : ?>
 						<a class="cc-project-card" href="<?php echo esc_url( get_permalink( $project ) ); ?>">
+							<?php if ( has_post_thumbnail( $project ) ) : ?>
+								<div class="cc-project-card__img">
+									<?php echo get_the_post_thumbnail( $project, 'large', array( 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_the_post_thumbnail() escapes its own output. ?>
+								</div>
+							<?php endif; ?>
 							<div class="cc-project-card__body">
 								<h3><?php echo esc_html( get_the_title( $project ) ); ?></h3>
 							</div>
@@ -433,9 +443,11 @@ function cc_render_service_detail(): string {
 			<h2 style="font-size:1.5rem;"><?php esc_html_e( 'Frequently Asked Questions', '6ft8-theme' ); ?></h2>
 			<div class="cc-faq">
 				<?php foreach ( $faq as $i => $pair ) : ?>
-					<details <?php echo 0 === $i ? 'open' : ''; ?>>
+					<details name="service-faq" <?php echo 0 === $i ? 'open' : ''; ?>>
 						<summary><?php echo esc_html( $pair['question'] ?? '' ); ?></summary>
-						<p class="cc-faq__answer"><?php echo esc_html( $pair['answer'] ?? '' ); ?></p>
+						<div class="cc-faq__body">
+							<p class="cc-faq__answer"><?php echo esc_html( $pair['answer'] ?? '' ); ?></p>
+						</div>
 					</details>
 				<?php endforeach; ?>
 			</div>
@@ -757,6 +769,11 @@ function cc_render_project_archive_grid(): string {
 					$project_cities = get_the_terms( get_the_ID(), 'project_city' );
 					?>
 					<a class="cc-project-card" href="<?php the_permalink(); ?>">
+						<?php if ( has_post_thumbnail() ) : ?>
+							<div class="cc-project-card__img">
+								<?php the_post_thumbnail( 'large', array( 'alt' => '' ) ); ?>
+							</div>
+						<?php endif; ?>
 						<div class="cc-project-card__body">
 							<?php if ( ! empty( $project_cities ) && ! is_wp_error( $project_cities ) ) : ?>
 								<span class="cc-project-card__tag"><?php echo esc_html( $project_cities[0]->name ); ?></span>
@@ -1060,7 +1077,7 @@ function cc_render_job_application_form( int $job_posting_id, string $heading ):
 
 				<p class="cc-form__banner" role="alert" hidden></p>
 
-				<button type="submit" class="cc-header__cta" style="background:var(--wp--preset--color--accent);color:#fff !important;border:none;cursor:pointer;">
+				<button type="submit" class="cc-header__cta cc-header__cta--accent" style="border:none;cursor:pointer;">
 					<?php esc_html_e( 'Submit Application', '6ft8-theme' ); ?>
 				</button>
 			</form>
@@ -1105,7 +1122,9 @@ function cc_render_team_grid(): string {
 					?>
 					<div class="cc-card">
 						<?php if ( $photo_id ) : ?>
-							<?php echo wp_get_attachment_image( $photo_id, 'medium', false, array( 'style' => 'width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_get_attachment_image() escapes its own output. ?>
+							<div class="cc-card__photo">
+								<?php echo wp_get_attachment_image( $photo_id, 'medium', false, array( 'style' => 'width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_get_attachment_image() escapes its own output. ?>
+							</div>
 						<?php endif; ?>
 						<h3><?php echo esc_html( get_the_title( $member ) ); ?></h3>
 						<?php if ( $role_title ) : ?>

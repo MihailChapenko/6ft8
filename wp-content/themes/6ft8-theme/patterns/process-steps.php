@@ -14,8 +14,8 @@ return array(
 	'content'    => '<!-- wp:html -->
 <div style="padding:clamp(3rem,6vw,5rem) clamp(1.25rem,4vw,3rem);max-width:1330px;margin:0 auto;overflow:hidden;">
 	<div class="cc-process-intro">
-		<span class="cc-eyebrow">How It Works</span>
-		<h2 style="font-size:clamp(1.75rem,4vw,3rem);line-height:1.2;font-weight:600;text-transform:capitalize;margin:0;">A Straightforward Process</h2>
+		<span class="cc-eyebrow" data-cc-reveal>How It Works</span>
+		<h2 style="font-size:clamp(1.75rem,4vw,3rem);line-height:1.2;font-weight:600;text-transform:capitalize;margin:0;" data-cc-reveal data-cc-reveal-delay="150">A Straightforward Process</h2>
 	</div>
 
 	<div class="cc-process">

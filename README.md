@@ -8,7 +8,8 @@ staff, and managed from the WordPress dashboard.
 capture, the admin leads UI, every theme template, and content/SEO (Phase 5's content is intentionally
 sample/demo data — see `CLAUDE.md`). Phase 6 (performance, security, accessibility) is underway: a cookie
 consent banner, XML-RPC/security-headers/login-rate-limiting hardening, 2FA support, and an automated
-accessibility audit (axe-core) fixed down to zero violations across every public page. See `CLAUDE.md` for the
+accessibility audit (axe-core) fixed down to zero violations across every public page. The theme also has scroll and hover interaction effects (sticky header state, button/card hovers,
+animated FAQ, scroll-reveal, stat counters) in plain CSS/JS, all respecting `prefers-reduced-motion`. See `CLAUDE.md` for the
 full rundown, including what's deferred until a real production host exists (CDN, WAF, uptime monitoring). The
 single source of truth for product behaviour is the spec:
 [`construction_website_spec.md`](construction_website_spec.md).

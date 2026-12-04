@@ -15,15 +15,15 @@ return array(
 	'content'    => '<!-- wp:html -->
 <div class="cc-stats-bar">
 	<div>
-		<div class="cc-stats-bar__figure">8+</div>
+		<div class="cc-stats-bar__figure cc-count" data-cc-count="8" data-cc-suffix="+">8+</div>
 		<div class="cc-stats-bar__label">Years in Business</div>
 	</div>
 	<div>
-		<div class="cc-stats-bar__figure">100+</div>
+		<div class="cc-stats-bar__figure cc-count" data-cc-count="100" data-cc-suffix="+">100+</div>
 		<div class="cc-stats-bar__label">Projects Completed</div>
 	</div>
 	<div>
-		<div class="cc-stats-bar__figure">100%</div>
+		<div class="cc-stats-bar__figure cc-count" data-cc-count="100" data-cc-suffix="%">100%</div>
 		<div class="cc-stats-bar__label">Licensed &amp; Insured</div>
 	</div>
 	<div>

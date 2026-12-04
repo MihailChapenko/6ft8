@@ -18,8 +18,8 @@ return array(
 <div class="cc-dark-section" style="background:var(--wp--preset--color--charcoal-darker);padding-top:clamp(3rem,6vw,5rem);overflow:hidden;">
 	<div style="padding:0 clamp(1.25rem,4vw,3rem);max-width:1330px;margin:0 auto 2.5rem;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;">
 		<div>
-			<span class="cc-eyebrow">Our Work</span>
-			<h2 style="color:#fff;font-size:clamp(1.75rem,4vw,2.5rem);margin:0;">Recent Projects</h2>
+			<span class="cc-eyebrow" data-cc-reveal>Our Work</span>
+			<h2 style="color:#fff;font-size:clamp(1.75rem,4vw,2.5rem);margin:0;" data-cc-reveal data-cc-reveal-delay="150">Recent Projects</h2>
 		</div>
 		<a class="cc-learn-more" style="color:#fff;" href="/projects/">View All Projects &rarr;</a>
 	</div>

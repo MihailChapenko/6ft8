@@ -18,21 +18,29 @@ return array(
 	<h2 style="font-size:clamp(1.75rem,4vw,2.5rem);margin:0 0 1.5rem;">Frequently Asked Questions</h2>
 
 	<div class="cc-faq">
-		<details open>
+		<details name="faq-accordion" open>
 			<summary>How much does a project cost?</summary>
-			<p class="cc-faq__answer">Every project is different, so we do not quote a price before seeing the site or plans. After a short consultation we provide a written estimate with a clear scope and timeline.</p>
+			<div class="cc-faq__body">
+				<p class="cc-faq__answer">Every project is different, so we do not quote a price before seeing the site or plans. After a short consultation we provide a written estimate with a clear scope and timeline.</p>
+			</div>
 		</details>
-		<details>
+		<details name="faq-accordion">
 			<summary>How long does a typical renovation take?</summary>
-			<p class="cc-faq__answer">Most residential renovations run 6-12 weeks depending on scope. We give you a schedule up front and flag any changes as soon as they come up.</p>
+			<div class="cc-faq__body">
+				<p class="cc-faq__answer">Most residential renovations run 6-12 weeks depending on scope. We give you a schedule up front and flag any changes as soon as they come up.</p>
+			</div>
 		</details>
-		<details>
+		<details name="faq-accordion">
 			<summary>Are you licensed and insured?</summary>
-			<p class="cc-faq__answer">Yes &mdash; licence #[licence-number], with current liability insurance and WCB/WSIB coverage. Documentation is available on request.</p>
+			<div class="cc-faq__body">
+				<p class="cc-faq__answer">Yes &mdash; licence #[licence-number], with current liability insurance and WCB/WSIB coverage. Documentation is available on request.</p>
+			</div>
 		</details>
-		<details>
+		<details name="faq-accordion">
 			<summary>Do you handle permits?</summary>
-			<p class="cc-faq__answer">Yes, we manage the permitting process for projects that require it as part of the proposal.</p>
+			<div class="cc-faq__body">
+				<p class="cc-faq__answer">Yes, we manage the permitting process for projects that require it as part of the proposal.</p>
+			</div>
 		</details>
 	</div>
 </div>

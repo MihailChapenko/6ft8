@@ -343,7 +343,35 @@ ShortPixel/Imagify.
   `aria-hidden` alone doesn't stop axe's contrast check.
 - `templates/single-post.html`: `<main>` now wraps the post-meta header and related posts too, not just the
   content (axe `region`).
-uced instead and is pending.
+
+### Interaction effects (reference-theme behaviours)
+
+*(done and browser-verified 2026-12-03)* — second use of the Research → Design → Plan → Implement pipeline:
+`.thoughts/research|design|plan/2026-12-03-reference-theme-interactions*`. The user asked to match the
+*behaviour* of the same ReacTheme "Elevate" demo used for the visual refresh; it was observed live in Chrome and
+re-implemented as original vanilla CSS/JS — no jQuery/AOS/Swiper/counterUp (the reference's stack).
+
+- **`assets/js/interactions.js`** (new, site-wide, in footer, no deps): header scroll state
+  (`.cc-header--scrolled` past 50px → bar 88→72px + shadow; `--cc-header-height`/`main` margin deliberately
+  unchanged, so no CLS), a JS-injected back-to-top button (offsets itself above the cookie banner while it's in
+  the DOM), hero scroll-indicator smooth scroll, scroll-reveal, and stats count-up.
+- **Buttons**: `.cc-header__cta` gets a slide-up `::before` fill (`isolation: isolate` + `z-index: -1` so it paints
+  above inline backgrounds but below text). Already-orange CTAs carry `cc-header__cta--accent` → charcoal fill on
+  light backgrounds, white fill + charcoal text inside `.cc-hero`/`.cc-footer`/`.cc-dark-section`/`.cc-cta-banner`.
+- **Cards**: image zoom on hover (service 1.05, project 1.05, team `.cc-card__photo` 1.15 over 1.3s), titles →
+  accent. Project cards (homepage, archive, "Projects Like This One") now render the featured image with
+  `alt=""` — the card's own title already names it (axe `image-redundant-alt`).
+- **FAQ**: exclusive-open via `<details name="...">`, height animated with `::details-content` +
+  `interpolate-size` (Chromium/Safari; Firefox snaps — graceful).
+- **Scroll-reveal**: `data-cc-reveal` (+ optional `data-cc-reveal-delay`) on section eyebrows/H2s in 6 patterns.
+  Progressive enhancement: hidden only under `html.cc-reveal-ready` *and* `prefers-reduced-motion:
+  no-preference`; elements in view at load or already scrolled past (End key, restored scroll) reveal
+  immediately. **Counters**: `.cc-count[data-cc-count][data-cc-suffix]` in `stats-bar.php`; the real value stays in
+  a `screen-reader-text` span, animated digits are `aria-hidden`.
+- **Reduced motion**: every transition is either in the single `@media (prefers-reduced-motion: reduce)` block at
+  the end of `style.css` or lives inside a `no-preference` block — keep it that way when adding motion.
+- **Verified** with Claude in Chrome: axe-core 4.14 zero violations on 20 pages at 1280px and 375px, no JS errors,
+  no 375px overflow, each effect measured (header height, FAQ height samples, counter values, hover transforms).
 
 **Next step**: finish Phase 6's deferred items once real hosting exists, then Phase 7 (QA, staff training, launch,
 post-launch monitoring). All code-level work through Phase 5 is done.
@@ -414,7 +442,8 @@ wp-content/
                             # page, 404
       parts/                # header, footer
       patterns/             # one file per reusable Home section
-      assets/css|js/fonts/
+      assets/css|js/fonts/  # js/interactions.js: header scroll state, back-to-top,
+                            # scroll-reveal, counters (site-wide)
 ```
 
 ### Core data flow
@@ -490,6 +519,17 @@ These come from the spec, or from bugs caught while building this, and are easy 
   buttons, hero/footer CTAs and 404 links. Any style meant only for the header's own CTA must be scoped
   (`.cc-header__bar > .cc-header__cta`); an unscoped `display: none` once hid every lead form's submit button on
   mobile.
+
+- **Inline `!important` beats every stylesheet rule, including stylesheet `!important`.** Many buttons carried
+  `style="background:...;color:#fff !important"`, which made a hover text-colour override impossible from CSS
+  (white text on a white hover fill). Put colours on a class (e.g. `cc-header__cta--accent`), not inline styles,
+  on anything that needs a hover state.
+- **A `<details>` element's body can't be animated from `<details>` itself** — its non-summary content renders in
+  the UA `::details-content` slot, which is content-visibility-toggled. `grid-template-rows: 0fr→1fr` on
+  `<details>` silently does nothing; animate `::details-content` `block-size` with `interpolate-size:
+  allow-keywords` and `content-visibility … allow-discrete` instead.
+- **`aria-label` is prohibited on a role-less `<div>`/`<span>`** (axe `aria-prohibited-attr`) — use a
+  `screen-reader-text` span for an accessible value instead.
 
 ### Leads, admin & permissions
 
