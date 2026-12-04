@@ -83,11 +83,15 @@ function cc_get_maps_embed_url(): string {
 	$api_key = get_option( 'cc_core_maps_api_key', '' );
 	$address = str_replace( array( "\r\n", "\n" ), ', ', cc_get_company_address() );
 
+	// Zoom 12 = city-wide view (NW Calgary out to Springbank and the airport),
+	// so visitors see where the office sits in the city, not just its street.
+	$zoom = 12;
+
 	if ( $api_key ) {
-		return 'https://www.google.com/maps/embed/v1/place?key=' . rawurlencode( $api_key ) . '&q=' . rawurlencode( $address );
+		return 'https://www.google.com/maps/embed/v1/place?key=' . rawurlencode( $api_key ) . '&q=' . rawurlencode( $address ) . '&zoom=' . $zoom;
 	}
 
-	return 'https://maps.google.com/maps?q=' . rawurlencode( $address ) . '&output=embed';
+	return 'https://maps.google.com/maps?q=' . rawurlencode( $address ) . '&z=' . $zoom . '&output=embed';
 }
 
 add_action(
@@ -778,50 +782,71 @@ function cc_render_project_archive_grid(): string {
 	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:1330px;margin:0 auto;">
 		<form method="get" class="cc-archive-filters">
 			<?php if ( ! is_wp_error( $service_types ) && ! empty( $service_types ) ) : ?>
-				<label class="screen-reader-text" for="cc-filter-service-type"><?php esc_html_e( 'Filter by service', '6ft8-theme' ); ?></label>
+				<div class="cc-filter">
+					<label class="cc-filter__label" for="cc-filter-service-type"><?php esc_html_e( 'Service', '6ft8-theme' ); ?></label>
 				<select name="service_type" id="cc-filter-service-type" onchange="this.form.submit()">
 					<option value=""><?php esc_html_e( 'All Services', '6ft8-theme' ); ?></option>
 					<?php foreach ( $service_types as $term ) : ?>
 						<option value="<?php echo esc_attr( $term->slug ); ?>" <?php selected( $current['service_type'], $term->slug ); ?>><?php echo esc_html( $term->name ); ?></option>
 					<?php endforeach; ?>
 				</select>
+				</div>
 			<?php endif; ?>
 
 			<?php if ( ! is_wp_error( $project_types ) && ! empty( $project_types ) ) : ?>
-				<label class="screen-reader-text" for="cc-filter-project-type"><?php esc_html_e( 'Filter by project type', '6ft8-theme' ); ?></label>
+				<div class="cc-filter">
+					<label class="cc-filter__label" for="cc-filter-project-type"><?php esc_html_e( 'Project type', '6ft8-theme' ); ?></label>
 				<select name="project_type" id="cc-filter-project-type" onchange="this.form.submit()">
 					<option value=""><?php esc_html_e( 'All Project Types', '6ft8-theme' ); ?></option>
 					<?php foreach ( $project_types as $term ) : ?>
 						<option value="<?php echo esc_attr( $term->slug ); ?>" <?php selected( $current['project_type'], $term->slug ); ?>><?php echo esc_html( $term->name ); ?></option>
 					<?php endforeach; ?>
 				</select>
+				</div>
 			<?php endif; ?>
 
 			<?php if ( ! is_wp_error( $cities ) && ! empty( $cities ) ) : ?>
-				<label class="screen-reader-text" for="cc-filter-city"><?php esc_html_e( 'Filter by city', '6ft8-theme' ); ?></label>
+				<div class="cc-filter">
+					<label class="cc-filter__label" for="cc-filter-city"><?php esc_html_e( 'City', '6ft8-theme' ); ?></label>
 				<select name="city" id="cc-filter-city" onchange="this.form.submit()">
 					<option value=""><?php esc_html_e( 'All Cities', '6ft8-theme' ); ?></option>
 					<?php foreach ( $cities as $term ) : ?>
 						<option value="<?php echo esc_attr( $term->slug ); ?>" <?php selected( $current['city'], $term->slug ); ?>><?php echo esc_html( $term->name ); ?></option>
 					<?php endforeach; ?>
 				</select>
+				</div>
 			<?php endif; ?>
 
 			<?php if ( ! empty( $years ) ) : ?>
-				<label class="screen-reader-text" for="cc-filter-year"><?php esc_html_e( 'Filter by year', '6ft8-theme' ); ?></label>
+				<div class="cc-filter">
+					<label class="cc-filter__label" for="cc-filter-year"><?php esc_html_e( 'Year', '6ft8-theme' ); ?></label>
 				<select name="year" id="cc-filter-year" onchange="this.form.submit()">
 					<option value=""><?php esc_html_e( 'All Years', '6ft8-theme' ); ?></option>
 					<?php foreach ( $years as $year ) : ?>
 						<option value="<?php echo esc_attr( $year ); ?>" <?php selected( $current['year'], $year ); ?>><?php echo esc_html( $year ); ?></option>
 					<?php endforeach; ?>
 				</select>
+				</div>
 			<?php endif; ?>
 
-			<noscript><button type="submit"><?php esc_html_e( 'Filter', '6ft8-theme' ); ?></button></noscript>
-			<?php if ( array_filter( $current ) ) : ?>
-				<a class="cc-learn-more" href="<?php echo esc_url( get_post_type_archive_link( 'project' ) ); ?>"><?php esc_html_e( 'Clear filters', '6ft8-theme' ); ?></a>
-			<?php endif; ?>
+			<div class="cc-archive-filters__actions">
+				<noscript><button type="submit" class="cc-header__cta cc-header__cta--accent" style="border:none;cursor:pointer;"><?php esc_html_e( 'Filter', '6ft8-theme' ); ?></button></noscript>
+				<?php if ( array_filter( $current ) ) : ?>
+					<a class="cc-archive-filters__clear" href="<?php echo esc_url( get_post_type_archive_link( 'project' ) ); ?>"><span aria-hidden="true">&times;</span> <?php esc_html_e( 'Clear filters', '6ft8-theme' ); ?></a>
+				<?php endif; ?>
+			</div>
 		</form>
+		<p class="cc-archive-filters__count" role="status">
+			<?php
+			echo esc_html(
+				sprintf(
+					/* translators: %d: number of projects */
+					_n( 'Showing %d project', 'Showing %d projects', (int) $wp_query->found_posts, '6ft8-theme' ),
+					(int) $wp_query->found_posts
+				)
+			);
+			?>
+		</p>
 
 		<?php if ( ! $wp_query->have_posts() ) : ?>
 			<p><?php esc_html_e( 'No projects match those filters yet.', '6ft8-theme' ); ?></p>

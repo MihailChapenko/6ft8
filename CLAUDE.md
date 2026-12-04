@@ -52,7 +52,7 @@ and phased plan (§22–§24) laid out there.
 - 11 of the 12 §9.2 Home sections as block patterns (`inc/patterns/*.php`), each registered under the `6ft8` pattern
   category. `faq-accordion.php` is built but not used on the homepage — reserved for reuse on service pages.
   The service-area ("Where We Work", §9.2) pattern was **removed at the user's request** (2026-12-03); the
-  homepage now ends with testimonials. `cc_get_maps_embed_url()` stays — the Contact page's `contact-info` uses it.
+  homepage now ends with testimonials. `cc_get_maps_embed_url()` stays — the Contact page's `contact-map` pattern uses it (zoom 12, city-wide).
 - `inc/dynamic-blocks.php` — server-rendered blocks (`cc/service-cards`, `cc/project-cards`, `cc/testimonial`,
   `cc/service-detail`, `cc/project-detail`, `cc/service-archive-grid`, `cc/project-archive-grid`,
   `cc/related-posts`, `cc/post-meta-header`, and more) that pull live data from the CPTs — chosen over
@@ -63,6 +63,9 @@ and phased plan (§22–§24) laid out there.
   `pre_get_posts` (service type/project type/city/year, §9.4) rather than running a second `WP_Query`, so
   WordPress's own pagination keeps working. The distinct-years lookup for the filter dropdown is cached
   (`wp_cache_*`, invalidated on `save_post_project`).
+  The filter bar (`cc_render_project_archive_grid()`) has visible labels (`.cc-filter__label`), custom-styled
+  selects (a filter in use is highlighted via `select:not(:has(option[value=""]:checked))`), a "Clear filters"
+  button and a `role="status"` results count.
 - `templates/front-page.html`, `single-service.html`, `single-project.html`, `archive-service.html`,
   `archive-project.html` (with working filters), `single-post.html` (byline + reading time + related posts),
   `404.html` (with a working core search block) — all built and verified live in a browser with seeded sample
@@ -201,6 +204,15 @@ Heritage Projects/Contact pages), at the user's request:
   `cc_render_testimonial_card()` and the permission gate remain for any future hand-entered testimonial.
 - **Still unsupported sample content** (flagged, not yet changed): "100+ Projects Completed". The old site's Square booking link couldn't be verified (bot check) and
   wasn't added; it used `info@`, the new site keeps `lewis@`.
+- **Contact page redesign** (`.thoughts/content/2026-12-03-contact-page-redesign.php`): `templates/page-contact.html`
+  (same full-width template as About); hero banner, then the `contact-form` pattern (white card with intro) beside
+  the `contact-info` pattern (dark sticky `.cc-contact-panel` with icons) in a `.cc-contact-grid`, then the new
+  full-width `contact-map` pattern. The page's placeholder social icons were dropped (footer ones remain, still
+  `[facebook-url]` placeholders). **Hours**: Mon–Fri 7:00am–7:00pm, Sat 9:00am–5:00pm, Sun closed — in
+  `contact-info.php` *and* Rank Math's `opening_hours` (homepage `openingHours` JSON-LD;
+  `.thoughts/content/2026-12-03-business-hours.php`). Keep both in sync.
+- **Blog and Careers links removed** (user request) from the header nav, footer and the HTML sitemap page
+  (`.thoughts/content/2026-12-03-remove-blog-careers-links.php`). The pages still exist and are in the XML sitemap.
 - **About page redesign** (`.thoughts/content/2026-12-03-about-page-redesign.php`): own template
   `templates/page-about.html` (header, full-width `post-content` with class `cc-full-width-content`, footer — no
   constrained layout or auto post-title); content is full-width `.cc-section`s with a 1330px `.cc-container`: hero
@@ -598,7 +610,7 @@ These come from the spec, or from bugs caught while building this, and are easy 
   out-specifies it, so inner-page content starts behind the fixed header. Page-top `.cc-cta-banner` heroes carry
   the header offset themselves (`margin-top: var(--cc-header-height)`); inside block-rendered post content core's
   `:root :where(.is-layout-flow) > :first-child` (0,2,0) zeroes it, hence the higher-specificity
-  `main .cc-full-width-content > .cc-cta-banner` rule. Pages on generic `page.html` (Testimonials, Blog, Contact,
+  `main .cc-full-width-content > .cc-cta-banner` rule. Pages on generic `page.html` (Testimonials, Blog,
   Request a Quote, legal pages) still have their title under the header — not yet fixed.
 - **Inline `!important` beats every stylesheet rule, including stylesheet `!important`.** Many buttons carried
   `style="background:...;color:#fff !important"`, which made a hover text-colour override impossible from CSS

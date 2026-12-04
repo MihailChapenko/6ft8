@@ -1205,6 +1205,113 @@ main .cc-full-width-content > .cc-cta-banner { margin-block-start: var(--cc-head
 	.cc-facts dl > div { grid-template-columns: 1fr; gap: 0.2rem; }
 }
 
+/* Contact page (templates/page-contact.html + page 21 content): form card
+   beside a dark details panel, then a full-width map band. */
+.cc-contact-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+	gap: clamp(1.5rem, 4vw, 3rem);
+	align-items: start;
+}
+
+.cc-contact-grid > * { margin-block: 0; }
+
+.cc-contact-grid .cc-form-section {
+	max-width: none;
+	margin: 0;
+	padding: clamp(1.5rem, 4vw, 3rem);
+	background: var(--wp--preset--color--white);
+	border: 1px solid var(--wp--preset--color--border);
+	border-top: 4px solid var(--wp--preset--color--accent);
+	box-shadow: 0 12px 30px rgba(12, 10, 10, 0.06);
+}
+
+.cc-form-intro { margin-bottom: 2rem; }
+
+.cc-contact-grid .cc-form button[type="submit"] { justify-self: start; padding: 1rem 2.25rem; }
+
+.cc-form-intro h2,
+.cc-contact-panel h2 {
+	font-size: clamp(1.5rem, 3vw, 2rem);
+	margin: 0 0 0.75rem;
+}
+
+.cc-form-intro p { margin: 0; color: var(--wp--preset--color--body-gray); }
+
+.cc-contact-panel {
+	background: var(--wp--preset--color--charcoal);
+	color: var(--wp--preset--color--body-gray-light);
+	padding: clamp(1.5rem, 4vw, 2.5rem);
+	position: sticky;
+	top: calc(var(--cc-header-height) + 1.5rem);
+}
+
+.cc-contact-panel h2 { color: var(--wp--preset--color--white); }
+
+.cc-contact-panel__list {
+	list-style: none;
+	margin: 1.5rem 0 2rem;
+	padding: 0;
+}
+
+.cc-contact-panel__list li {
+	display: flex;
+	gap: 1rem;
+	align-items: flex-start;
+	padding: 1.1rem 0;
+	border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.cc-contact-panel__list li:first-child { padding-top: 0; }
+
+.cc-contact-panel__icon {
+	flex: none;
+	width: 2.75rem;
+	height: 2.75rem;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.08);
+	color: var(--wp--preset--color--accent-on-dark);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.cc-contact-panel__icon svg { width: 1.25rem; height: 1.25rem; }
+
+.cc-contact-panel__list div { display: grid; gap: 0.2rem; min-width: 0; }
+
+.cc-contact-panel__label {
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+
+.cc-contact-panel__list a,
+.cc-contact-panel__list div > span:last-child {
+	color: var(--wp--preset--color--white);
+	overflow-wrap: anywhere;
+}
+
+.cc-contact-panel__list a { font-weight: 700; text-decoration: none; }
+
+.cc-contact-panel__list a:hover,
+.cc-contact-panel__list a:focus-visible { color: var(--wp--preset--color--accent-on-dark); text-decoration: underline; }
+
+.cc-contact-panel .cc-learn-more { color: var(--wp--preset--color--accent-on-dark); }
+
+.cc-contact-map iframe {
+	display: block;
+	width: 100%;
+	height: clamp(320px, 40vw, 460px);
+	border: 0;
+}
+
+@media (max-width: 960px) {
+	.cc-contact-grid { grid-template-columns: 1fr; }
+	.cc-contact-panel { position: static; }
+}
+
 /* Two-column (.cc-split-2col) sections collapse on mobile */
 @media (max-width: 781px) {
 	.cc-split-2col { grid-template-columns: 1fr !important; }
@@ -1461,19 +1568,90 @@ main .cc-full-width-content > .cc-cta-banner { margin-block-start: var(--cc-head
 }
 
 /* Archive filters (project archive) */
+/* Project archive filter bar: labelled dropdowns in a tinted panel. A filter
+   that is in use (its "All …" option not selected) gets the accent border. */
 .cc-archive-filters {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.75rem;
-	align-items: center;
-	margin: 1.5rem 0 2.5rem;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+	gap: 1rem 1.25rem;
+	align-items: end;
+	margin: 1.5rem 0 1rem;
+	padding: clamp(1.25rem, 3vw, 1.75rem);
+	background: var(--wp--preset--color--off-white);
+	border-top: 4px solid var(--wp--preset--color--accent);
 }
 
-.cc-archive-filters select {
-	padding: 0.55rem 0.75rem;
+.cc-filter { display: grid; gap: 0.45rem; min-width: 0; }
+
+.cc-filter__label {
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--wp--preset--color--charcoal);
+}
+
+.cc-filter select {
+	appearance: none;
+	width: 100%;
+	height: 3rem;
+	padding: 0 2.75rem 0 1rem;
+	font: inherit;
+	font-size: 0.95rem;
+	color: var(--wp--preset--color--charcoal);
+	background: var(--wp--preset--color--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23bb4c00' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 1rem center / 1rem no-repeat;
 	border: 1px solid var(--wp--preset--color--border);
-	background: var(--wp--preset--color--white);
+	border-radius: 0;
+	cursor: pointer;
+	transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cc-filter select:hover { border-color: var(--wp--preset--color--body-gray); }
+
+.cc-filter select:focus-visible {
+	outline: none;
+	border-color: var(--wp--preset--color--accent);
+	box-shadow: 0 0 0 3px rgba(187, 76, 0, 0.2);
+}
+
+.cc-filter select:not(:has(option[value=""]:checked)) {
+	border-color: var(--wp--preset--color--accent);
+	box-shadow: inset 3px 0 0 var(--wp--preset--color--accent);
+	font-weight: 700;
+}
+
+.cc-archive-filters__actions { display: flex; align-items: center; min-height: 3rem; }
+
+/* No active filter (and JS on, so the <noscript> button is inert): drop the
+   empty grid cell so the dropdowns share the full row. */
+.cc-archive-filters__actions:not(:has(a, button)) { display: none; }
+
+.cc-archive-filters__clear {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	height: 3rem;
+	padding: 0 1.25rem;
+	border: 1px solid var(--wp--preset--color--charcoal);
+	color: var(--wp--preset--color--charcoal);
+	font-size: 0.85rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	text-decoration: none;
+	transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.cc-archive-filters__clear:hover,
+.cc-archive-filters__clear:focus-visible {
+	background: var(--wp--preset--color--charcoal);
+	color: var(--wp--preset--color--white);
+}
+
+.cc-archive-filters__count {
+	margin: 0 0 2rem;
 	font-size: 0.9rem;
+	color: var(--wp--preset--color--body-gray);
 }
 
 /* Pagination (the_posts_pagination() output) */
@@ -1896,6 +2074,9 @@ body.cc-lightbox-open {
    background swap) remain visible so the hover state is still perceptible
    without motion. */
 @media (prefers-reduced-motion: reduce) {
+	.cc-filter select,
+	.cc-archive-filters__clear { transition: none; }
+
 	.cc-values-grid .cc-card { transition: none; }
 	.cc-values-grid .cc-card:hover { transform: none; }
 

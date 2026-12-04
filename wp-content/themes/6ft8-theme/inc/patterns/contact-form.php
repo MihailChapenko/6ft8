@@ -14,6 +14,11 @@ return array(
 	'content'    => '<!-- wp:html -->
 <div class="cc-form-section">
 	<div class="cc-form-wrap" data-cc-form-type="contact" data-cc-endpoint="' . esc_url( rest_url( 'cc/v1/leads' ) ) . '">
+		<div class="cc-form-intro">
+			<span class="cc-eyebrow">Send a Message</span>
+			<h2>How Can We Help?</h2>
+			<p>Tell us a little about your project or question. Photos of the area, or inspiration photos of the look you are after, really help &mdash; you can mention them here and we will follow up.</p>
+		</div>
 		<form class="cc-form" novalidate>
 			<input type="hidden" name="leadType" value="contact" />
 			<input type="hidden" name="pageUrl" class="cc-form__page-url" value="" />
