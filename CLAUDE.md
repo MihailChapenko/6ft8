@@ -49,7 +49,7 @@ and phased plan (§22–§24) laid out there.
 ### Phase 2 — Theme (`6ft8-theme`), all templates built
 
 - `theme.json` — charcoal/white/orange palette + typography tokens.
-- 11 of the 12 §9.2 Home sections as block patterns (`patterns/*.php`), each registered under the `6ft8` pattern
+- 11 of the 12 §9.2 Home sections as block patterns (`inc/patterns/*.php`), each registered under the `6ft8` pattern
   category. `faq-accordion.php` is built but not used on the homepage — reserved for reuse on service pages.
 - `inc/dynamic-blocks.php` — server-rendered blocks (`cc/service-cards`, `cc/project-cards`, `cc/testimonial`,
   `cc/service-detail`, `cc/project-detail`, `cc/service-archive-grid`, `cc/project-archive-grid`,
@@ -104,7 +104,7 @@ and phased plan (§22–§24) laid out there.
   option now (see [Non-Obvious Design Rules](#non-obvious-design-rules) for the bug this fixed). Job applications
   get their own templates (`staff-new-application`, `client-application-confirmation`) rather than reusing the
   quote/contact ones — those have Location/Budget/Timeframe fields that don't apply to an application.
-- `6ft8-theme` `patterns/quote-form.php` + `patterns/contact-form.php` + `assets/js/forms.js` — fetch-based
+- `6ft8-theme` `inc/patterns/quote-form.php` + `inc/patterns/contact-form.php` + `assets/js/forms.js` — fetch-based
   submission, inline field errors, success-state swap — seeded as the live `/request-a-quote/` and `/contact/`
   pages. The job application form (`cc_render_job_application_form()` in `inc/dynamic-blocks.php`) submits through
   the same generic `forms.js` handler to `/wp-json/cc/v1/applications`.
@@ -127,7 +127,7 @@ and phased plan (§22–§24) laid out there.
 The site's real company details are live throughout: `cc_core_company_info` holds the actual phone
 (+1 778-814-1087), email (lewis@6ft8construction.com), and address (36 Scenic Rd NW, Calgary, AB T3L 1B1). No
 licence number has been supplied yet, so `[licence-number]` placeholders in `parts/footer.html` and
-`patterns/faq-accordion.php` are deliberately left as-is. `patterns/contact-info.php` reads these dynamically via
+`inc/patterns/faq-accordion.php` are deliberately left as-is. `inc/patterns/contact-info.php` reads these dynamically via
 `cc_get_company_phone()`/`cc_get_company_email()`/`cc_get_company_address()` (`inc/dynamic-blocks.php`);
 `parts/header.html`/`parts/footer.html` are static block markup with no PHP execution (see the
 templates/parts-PHP-doesn't-run rule below), so they carry the same values hardcoded. `parts/header.html` also has
@@ -334,11 +334,11 @@ ShortPixel/Imagify.
   781px` media query hid it unscoped — so below 782px the quote, contact and job-application forms were
   unsubmittable. Fixed by scoping the rule to `.cc-header__bar > .cc-header__cta`. See the matching
   [Non-Obvious Design Rules](#non-obvious-design-rules) entry.
-- Social icon links (`parts/footer.html`, `patterns/contact-info.php`): visible abbreviations ("yt", "in") are now
+- Social icon links (`parts/footer.html`, `inc/patterns/contact-info.php`): visible abbreviations ("yt", "in") are now
   `aria-hidden`, with the full network name in a `screen-reader-text` span instead of an `aria-label` that didn't
   contain the visible text (axe `label-content-name-mismatch`). Their `href`s are still `[youtube-url]`-style
   placeholders awaiting real profile URLs.
-- Process-step watermark numerals (`patterns/process-steps.php`): rendered via `::before { content:
+- Process-step watermark numerals (`inc/patterns/process-steps.php`): rendered via `::before { content:
   attr(data-index) }` rather than as text — they're pure decoration (WCAG 1.4.3 exemption) at ~1.1:1 contrast;
   `aria-hidden` alone doesn't stop axe's contrast check.
 - `templates/single-post.html`: `<main>` now wraps the post-meta header and related posts too, not just the
@@ -441,7 +441,8 @@ wp-content/
                             # project and job_posting, single-post, index,
                             # page, 404
       parts/                # header, footer
-      patterns/             # one file per reusable Home section
+      inc/patterns/         # one file per reusable Home section (not patterns/ —
+                            # see Non-Obvious Design Rules)
       assets/css|js/fonts/  # js/interactions.js: header scroll state, back-to-top,
                             # scroll-reveal, counters (site-wide)
 ```
@@ -520,6 +521,18 @@ These come from the spec, or from bugs caught while building this, and are easy 
   (`.cc-header__bar > .cc-header__cta`); an unscoped `display: none` once hid every lead form's submit button on
   mobile.
 
+- **Pattern files live in `inc/patterns/`, not the theme's `patterns/` folder.** WordPress auto-scans
+  `patterns/` and expects each file to start with a `Slug:` header comment; these files instead `return` an
+  array and are registered manually in `functions.php`, so core logged (and, with debug display on, printed onto
+  every page) a "'Slug' field missing" notice for each one whenever the pattern cache was rebuilt. Don't move
+  them back, and add new ones to the `$patterns` list in `functions.php`.
+- **Hover background changes on `.cc-header__cta` must come only from the sliding `::before` fill.** An instant
+  `:hover { background: … }` on the button itself recolours it before the fill moves, hiding the slide (the
+  "Request a Quote" buttons snapped while inline-background buttons slid). Instant swaps belong only in the
+  `prefers-reduced-motion: reduce` block.
+- **`.cc-hero__panel` is `box-sizing: border-box` with the header height in its top padding.** With content-box
+  sizing its `min-height: 100vh` plus padding made it taller than the hero, so the vertically centred text sat
+  low under the fixed header. The split hero uses `min-height` (not `height`) so short viewports don't clip it.
 - **Inline `!important` beats every stylesheet rule, including stylesheet `!important`.** Many buttons carried
   `style="background:...;color:#fff !important"`, which made a hover text-colour override impossible from CSS
   (white text on a white hover fill). Put colours on a class (e.g. `cc-header__cta--accent`), not inline styles,

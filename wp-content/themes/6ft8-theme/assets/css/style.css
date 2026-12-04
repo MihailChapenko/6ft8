@@ -200,14 +200,19 @@ body.home main {
 	pointer-events: none;
 }
 
+.cc-header__cta {
+	transition: color 0.35s ease;
+}
+
 .cc-header__cta:hover::before {
 	transform: translateY(0);
 }
 
-/* The instant background/color swap is deliberately kept — it's the
-   reduced-motion fallback once the ::before transition is suppressed below. */
+/* Only the text colour changes on hover; the background change comes from
+   the sliding ::before fill. An instant background swap here would cover the
+   slide (the fill would be invisible behind an already-recoloured button),
+   so the instant swaps live only in the reduced-motion block at the end. */
 .cc-header__cta:hover {
-	background: var(--wp--preset--color--accent);
 	color: var(--wp--preset--color--white) !important;
 }
 
@@ -234,7 +239,6 @@ body.home main {
 }
 
 .cc-header__cta--accent:hover {
-	background: var(--wp--preset--color--charcoal);
 	color: var(--wp--preset--color--white) !important;
 }
 
@@ -253,7 +257,6 @@ body.home main {
 .cc-footer .cc-header__cta--accent:hover,
 .cc-dark-section .cc-header__cta--accent:hover,
 .cc-cta-banner .cc-header__cta--accent:hover {
-	background: var(--wp--preset--color--white);
 	color: var(--wp--preset--color--charcoal) !important;
 }
 
@@ -323,8 +326,14 @@ body.home main {
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
+	/* border-box so the padding sits inside the 100vh rather than adding to
+	   it (content-box made the panel ~1150px in a 958px hero, centring the
+	   text in a box taller than the visible hero). The fixed header overlays
+	   the hero's top, so the top padding reserves its height to centre the
+	   content in the visible area below it. */
+	box-sizing: border-box;
 	min-height: 100vh;
-	padding: clamp(3rem, 8vw, 6rem) clamp(1.25rem, 4vw, 3rem);
+	padding: calc(var(--cc-header-height) + clamp(1.5rem, 4vw, 3rem)) clamp(1.25rem, 4vw, 3rem) clamp(1.5rem, 4vw, 3rem);
 	max-width: 620px;
 }
 
@@ -336,7 +345,7 @@ body.home main {
 }
 
 @media (min-width: 782px) {
-	.cc-hero.is-split { display: grid; grid-template-columns: 1fr 1.1fr; align-items: stretch; height: 100vh; }
+	.cc-hero.is-split { display: grid; grid-template-columns: 1fr 1.1fr; align-items: stretch; min-height: 100vh; }
 	.cc-hero__visual { clip-path: polygon(18% 0, 100% 0, 100% 100%, 0 100%); margin-left: -8%; }
 }
 
@@ -1609,8 +1618,26 @@ body.cc-lightbox-open {
 		transition: none;
 	}
 
+	.cc-header__cta,
 	.cc-header__cta::before {
 		transition: none;
+	}
+
+	/* No slide: swap the background instantly instead so hover is still
+	   visible. (Inline-background instances keep their inline colour.) */
+	.cc-header__cta:hover {
+		background: var(--wp--preset--color--accent);
+	}
+
+	.cc-header__cta--accent:hover {
+		background: var(--wp--preset--color--charcoal);
+	}
+
+	.cc-hero .cc-header__cta--accent:hover,
+	.cc-footer .cc-header__cta--accent:hover,
+	.cc-dark-section .cc-header__cta--accent:hover,
+	.cc-cta-banner .cc-header__cta--accent:hover {
+		background: var(--wp--preset--color--white);
 	}
 
 	.cc-tabs__btn {

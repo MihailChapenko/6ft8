@@ -83,7 +83,7 @@ add_action(
 		$patterns = array( 'hero', 'about-intro', 'stats-bar', 'services-grid', 'why-choose-us', 'process-steps', 'faq-accordion', 'project-grid', 'service-area', 'testimonial-slider', 'quote-form', 'contact-form', 'contact-info' );
 
 		foreach ( $patterns as $pattern ) {
-			$file = get_theme_file_path( "patterns/{$pattern}.php" );
+			$file = get_theme_file_path( "inc/patterns/{$pattern}.php" );
 			if ( file_exists( $file ) ) {
 				register_block_pattern(
 					"6ft8-theme/{$pattern}",
