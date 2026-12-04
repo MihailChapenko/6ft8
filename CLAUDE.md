@@ -127,9 +127,9 @@ and phased plan (§22–§24) laid out there.
   back to `admin_email`.
 
 The site's real company details are live throughout: `cc_core_company_info` holds the actual phone
-(+1 778-814-1087), email (lewis@6ft8construction.com), and address (36 Scenic Rd NW, Calgary, AB T3L 1B1). No
-licence number has been supplied yet, so `[licence-number]` placeholders in `parts/footer.html` and
-`inc/patterns/faq-accordion.php` are deliberately left as-is. `inc/patterns/contact-info.php` reads these dynamically via
+(+1 778-814-1087), email (lewis@6ft8construction.com), and address (36 Scenic Rd NW, Calgary, AB T3L 1B1). The
+`[licence-number]` placeholders are gone (see [Real company facts](#real-company-facts-from-the-old-website)) —
+no licence *number* exists in any source, so the footer/FAQ state the licence type instead. `inc/patterns/contact-info.php` reads these dynamically via
 `cc_get_company_phone()`/`cc_get_company_email()`/`cc_get_company_address()` (`inc/dynamic-blocks.php`);
 `parts/header.html`/`parts/footer.html` are static block markup with no PHP execution (see the
 templates/parts-PHP-doesn't-run rule below), so they carry the same values hardcoded. `parts/header.html` also has
@@ -158,10 +158,31 @@ a click-to-call phone number, which §9.2.1 calls for.
   taxonomy terms, and GD-generated placeholder gallery/before-after images clearly labeled "(sample placeholder)"
   in their attachment titles/alt text; 5 testimonials and 4 team members (with GD-generated placeholder photos)
   were added.
-- **Licence numbers and specific certifications were deliberately NOT fabricated** — the About page's
-  Certifications section and the existing `[licence-number]` placeholders point to "contact us" instead,
-  consistent with never inventing real-sounding regulatory claims tied to 6ft8's real identity. Swap this content
-  for real client-supplied material before launch.
+- **Licence numbers and specific certifications were deliberately NOT fabricated** — consistent with never
+  inventing real-sounding regulatory claims tied to 6ft8's real identity. The credentials now shown come from the
+  contractor's own old website — see below.
+
+#### Real company facts (from the old website)
+
+Sourced 2026-12-03 from the contractor's previous site (`6ft8construction.com`, About/Carpentry/Renovations/
+Heritage Projects/Contact pages), at the user's request:
+
+- Established 2018; based in Scenic Acres, NW Calgary. Provincially licensed and bonded as a **Prepaid
+  Contractor** (Alberta); registered business with the City of Calgary; current with **WCB Alberta**; **$2M
+  liability insurance**; **Schluter Products Level 2** certified; licence/insurance copies on request. No licence
+  number is given anywhere.
+- Applied to: About page Certifications list + "Our Story" opener (DB, page 71), FAQ "licensed and insured"
+  answer, footer licence line, stats bar (`$2M Liability Insurance` replaced an unsupported **COR** claim — don't
+  reintroduce COR without evidence), Contact page photo tip.
+- New services **Carpentry** and **Heritage Restoration** (DB posts + matching `service_type` terms, GD placeholder
+  images). Copy states only what the old site does; the old site's heritage street addresses are clients' homes and
+  were deliberately not published.
+- DB-only changes aren't in git: the WP-CLI scripts that made them are in `.thoughts/content/` (run with
+  `docker compose run --rm -T wpcli wp eval-file - < <script>`; the services script is idempotent).
+- **Still unsupported sample content** (flagged to the user, not yet changed): the 4-person team (old site speaks
+  as one person), "Commercial Construction" and "Roofing" services, "100+ Projects Completed", and the hero's
+  "Residential and commercial" line. The old site's Square booking link couldn't be verified (bot check) and
+  wasn't added; it used `info@`, the new site keeps `lewis@`.
 - New pages: About (`/about/`), Testimonials (`/testimonials/`), Terms of Use (`/terms/`), Accessibility Statement
   (`/accessibility-statement/`), HTML Sitemap (`/sitemap/`, §9.1). Privacy Policy was rewritten from WordPress's
   generic boilerplate to accurately describe what this codebase actually collects/stores/retains (matches

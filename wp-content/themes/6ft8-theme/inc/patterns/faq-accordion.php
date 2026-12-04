@@ -33,7 +33,7 @@ return array(
 		<details name="faq-accordion">
 			<summary>Are you licensed and insured?</summary>
 			<div class="cc-faq__body">
-				<p class="cc-faq__answer">Yes &mdash; licence #[licence-number], with current liability insurance and WCB/WSIB coverage. Documentation is available on request.</p>
+				<p class="cc-faq__answer">Yes &mdash; we are provincially licensed and bonded as a Prepaid Contractor in Alberta, registered with the City of Calgary, current with WCB Alberta, and carry $2 million in liability insurance. A copy of any licence or insurance certificate is available on request.</p>
 			</div>
 		</details>
 		<details name="faq-accordion">

@@ -28,8 +28,8 @@ return array(
 		<div class="cc-stats-bar__label">Licensed &amp; Insured</div>
 	</div>
 	<div>
-		<div class="cc-stats-bar__figure">COR</div>
-		<div class="cc-stats-bar__label">Certified Safety Program</div>
+		<div class="cc-stats-bar__figure">$2M</div>
+		<div class="cc-stats-bar__label">Liability Insurance</div>
 	</div>
 </div>
 </div>
