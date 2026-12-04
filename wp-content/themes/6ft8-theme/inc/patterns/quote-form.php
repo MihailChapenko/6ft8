@@ -32,6 +32,11 @@ return array(
 	'content'    => '<!-- wp:html -->
 <div class="cc-form-section">
 	<div class="cc-form-wrap" data-cc-form-type="quote" data-cc-endpoint="' . esc_url( rest_url( 'cc/v1/leads' ) ) . '">
+		<div class="cc-form-intro">
+			<span class="cc-eyebrow">Free Estimate</span>
+			<h2>Tell Us About Your Project</h2>
+			<p>The more detail you share, the more useful our first answer will be. Photos of the area, or inspiration photos of the finished look, are especially helpful &mdash; you can attach them below.</p>
+		</div>
 		<form class="cc-form" novalidate>
 			<input type="hidden" name="leadType" value="quote" />
 			<input type="hidden" name="pageUrl" class="cc-form__page-url" value="" />

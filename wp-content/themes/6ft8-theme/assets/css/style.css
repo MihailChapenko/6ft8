@@ -1312,6 +1312,67 @@ main .cc-full-width-content > .cc-cta-banner { margin-block-start: var(--cc-head
 	.cc-contact-panel { position: static; }
 }
 
+/* Testimonials page review list (cc_render_testimonial_grid). Inside a
+   .cc-section the section supplies the outer padding. */
+.cc-testimonial-list {
+	display: grid;
+	gap: 1.5rem;
+	max-width: 960px;
+	margin: 0 auto;
+	padding: 0 clamp(1.25rem, 4vw, 3rem) clamp(3rem, 6vw, 5rem);
+}
+
+.cc-section .cc-testimonial-list { padding: 0; }
+
+/* Generic pages (templates/page.html — Privacy, Terms, Accessibility): the
+   post title as the hero banner's H1, then a readable prose column. */
+.cc-cta-banner .cc-page-title {
+	color: var(--wp--preset--color--white);
+	font-size: clamp(2rem, 4vw, 3rem);
+	margin: 0;
+}
+
+.cc-prose {
+	max-width: 760px;
+	margin: 0 auto;
+	font-size: 1.05rem;
+	line-height: 1.75;
+	color: var(--wp--preset--color--body-gray);
+}
+
+.cc-prose > * + * { margin-block-start: 1.1rem; }
+
+.cc-prose > :first-child { margin-top: 0; }
+
+.cc-prose h2 {
+	margin-block-start: 2.75rem;
+	padding-top: 2rem;
+	border-top: 1px solid var(--wp--preset--color--border);
+	font-size: clamp(1.35rem, 2.5vw, 1.65rem);
+	line-height: 1.25;
+	color: var(--wp--preset--color--charcoal);
+}
+
+.cc-prose > h2:first-child { border-top: 0; padding-top: 0; }
+
+.cc-prose h3 { margin-block-start: 2rem; font-size: 1.2rem; color: var(--wp--preset--color--charcoal); }
+
+.cc-prose h2 + *,
+.cc-prose h3 + * { margin-block-start: 0.75rem; }
+
+.cc-prose ul,
+.cc-prose ol { padding-left: 1.25rem; }
+
+.cc-prose li + li { margin-top: 0.4rem; }
+
+.cc-prose li::marker { color: var(--wp--preset--color--accent); }
+
+.cc-prose strong { color: var(--wp--preset--color--charcoal); }
+
+.cc-prose a { color: var(--wp--preset--color--accent); text-underline-offset: 0.2em; }
+
+.cc-prose a:hover { color: var(--wp--preset--color--accent-dark); }
+
 /* Two-column (.cc-split-2col) sections collapse on mobile */
 @media (max-width: 781px) {
 	.cc-split-2col { grid-template-columns: 1fr !important; }

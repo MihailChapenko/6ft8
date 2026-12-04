@@ -1241,7 +1241,7 @@ function cc_render_testimonial_grid(): string {
 
 	ob_start();
 	?>
-	<div style="padding:0 clamp(1.25rem,4vw,3rem) clamp(3rem,6vw,5rem);max-width:960px;margin:0 auto;display:grid;gap:1.5rem;">
+	<div class="cc-testimonial-list">
 		<?php if ( ! $data || ! $data['reviews'] ) : ?>
 			<p><?php esc_html_e( 'Our reviews are temporarily unavailable — please check back soon.', '6ft8-theme' ); ?></p>
 		<?php else : ?>

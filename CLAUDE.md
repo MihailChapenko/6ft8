@@ -204,6 +204,13 @@ Heritage Projects/Contact pages), at the user's request:
   `cc_render_testimonial_card()` and the permission gate remain for any future hand-entered testimonial.
 - **Still unsupported sample content** (flagged, not yet changed): "100+ Projects Completed". The old site's Square booking link couldn't be verified (bot check) and
   wasn't added; it used `info@`, the new site keeps `lewis@`.
+- **Every public page now has a page-top hero banner below the header** (2026-12-04,
+  `.thoughts/content/2026-12-04-testimonials-quote-pages.php`): Testimonials and Request a Quote got their own
+  full-width templates (`page-testimonials.html`, `page-request-a-quote.html`, same as About/Contact) with a
+  content-authored banner + H1; Request a Quote reuses the Contact layout (`.cc-contact-grid`: `quote-form` card +
+  `contact-info` panel). Generic `page.html` (Privacy, Terms, Accessibility) renders `core/post-title` as the
+  banner's H1 and the content in a 760px `.cc-prose` column. The Testimonials list's spacing moved from an inline
+  style to `.cc-testimonial-list` (zeroed inside a `.cc-section`). Blog (`index.html`) is unlinked and untouched.
 - **Contact page redesign** (`.thoughts/content/2026-12-03-contact-page-redesign.php`): `templates/page-contact.html`
   (same full-width template as About); hero banner, then the `contact-form` pattern (white card with intro) beside
   the `contact-info` pattern (dark sticky `.cc-contact-panel` with icons) in a `.cc-contact-grid`, then the new
@@ -610,8 +617,7 @@ These come from the spec, or from bugs caught while building this, and are easy 
   out-specifies it, so inner-page content starts behind the fixed header. Page-top `.cc-cta-banner` heroes carry
   the header offset themselves (`margin-top: var(--cc-header-height)`); inside block-rendered post content core's
   `:root :where(.is-layout-flow) > :first-child` (0,2,0) zeroes it, hence the higher-specificity
-  `main .cc-full-width-content > .cc-cta-banner` rule. Pages on generic `page.html` (Testimonials, Blog,
-  Request a Quote, legal pages) still have their title under the header — not yet fixed.
+  `main .cc-full-width-content > .cc-cta-banner` rule.
 - **Inline `!important` beats every stylesheet rule, including stylesheet `!important`.** Many buttons carried
   `style="background:...;color:#fff !important"`, which made a hover text-colour override impossible from CSS
   (white text on a white hover fill). Put colours on a class (e.g. `cc-header__cta--accent`), not inline styles,
