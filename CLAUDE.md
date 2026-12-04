@@ -204,6 +204,11 @@ Heritage Projects/Contact pages), at the user's request:
   `cc_render_testimonial_card()` and the permission gate remain for any future hand-entered testimonial.
 - **Still unsupported sample content** (flagged, not yet changed): "100+ Projects Completed". The old site's Square booking link couldn't be verified (bot check) and
   wasn't added; it used `info@`, the new site keeps `lewis@`.
+- **Lead routing is live** (2026-12-04, `.thoughts/content/2026-12-04-lead-routing.php`): `cc_core_routing_table`
+  had development test addresses (`residential@6ft8.example`); quotes (`residential`/`commercial`) and `contact` now
+  go to lewis@6ft8construction.com. `job_application` has no entry and falls back to `admin_email` (the developer's
+  address) — set it if Careers is ever re-enabled. Verified via `CC_Notifications::determine_recipient()`, not a real
+  send. Outstanding contractor content is tracked in a shared checklist doc (claude.ai artifact), not in the repo.
 - **Every public page now has a page-top hero banner below the header** (2026-12-04,
   `.thoughts/content/2026-12-04-testimonials-quote-pages.php`): Testimonials and Request a Quote got their own
   full-width templates (`page-testimonials.html`, `page-request-a-quote.html`, same as About/Contact) with a
