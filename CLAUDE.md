@@ -193,6 +193,10 @@ Heritage Projects/Contact pages), at the user's request:
   3 testimonials naming them are **trashed** (`.thoughts/content/2026-12-03-trash-commercial-roofing-projects.php`).
   The quote form no longer asks Residential/Commercial: `CC_Lead_Handler` defaults a missing `projectType` to
   `residential` (the §15 enum, routing table and priority rule stay in code, just unused).
+- **Quote form has no Service or Budget fields** (user request, 2026-12-04). `serviceId` is optional in
+  `CC_Lead_Handler` (rejected only if it isn't a real `service` post); budget was already optional, so priority now
+  comes from start timeframe alone. Email templates print Service/Budget lines only when set (`service_name` var
+  in the client confirmation). Known cosmetic bug: `format_choice()` renders `1_3_months` as "1 3 Months".
 - **Testimonials = live Google reviews only** (user request). `CC_Google_Reviews`
   (`6ft8-core/includes/class-google-reviews.php`) calls Places API (New) Place Details (`reviews` field) with the
   existing `cc_core_maps_api_key` and `cc_core_google_place_id` (`ChIJGygjicJpcVMRWlaeAfbu4AQ`), cached 6h in the
@@ -641,8 +645,8 @@ These come from the spec, or from bugs caught while building this, and are easy 
   `CC_Lead_Handler::submit_application()` writes the (optional) `job_posting_id` there, and `CC_Lead_Admin`'s
   detail view swaps the row's label to "Position Applied For" when `lead_type === 'job_application'`. A general
   application leaves it `null`.
-- **`budget_range` is collected but hidden from public display by default** on both leads (§15) and projects
-  (§14.3) — don't surface it in a template without checking this is actually wanted.
+- **`budget_range` is hidden from public display by default** on both leads (§15) and projects (§14.3) — don't
+  surface it in a template without checking this is actually wanted. The public quote form no longer collects it.
 - **Leads never store raw IP addresses** — only a salted hash (`ip_hash = hash('sha256', $ip . wp_salt('auth'))`),
   used for rate limiting (§19, §11.4).
 - **The Sales role's "assigned leads only" restriction is row-level application logic, not a WordPress

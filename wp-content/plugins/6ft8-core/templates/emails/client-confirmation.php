@@ -8,6 +8,7 @@
  * @var string $name
  * @var string $company_name
  * @var string $service
+ * @var string $service_name Empty when the lead named no service.
  * @var string $city
  * @var string $timeframe
  * @var string $phone
@@ -37,8 +38,10 @@ printf( esc_html__( 'Thank you for contacting %1$s. We received your request for
 // the printf() calls below are kept in one block with an explicit \n — see
 // staff-new-lead.php's "Description:" line for the same fix.
 echo esc_html__( "Summary of your request:\n", '6ft8-core' );
-/* translators: %s: service name */
-printf( esc_html__( "Service: %s\n", '6ft8-core' ), esc_html( $service ) );
+if ( $service_name ) {
+	/* translators: %s: service name */
+	printf( esc_html__( "Service: %s\n", '6ft8-core' ), esc_html( $service_name ) );
+}
 /* translators: %s: city */
 printf( esc_html__( "Location: %s\n", '6ft8-core' ), esc_html( $city ) );
 /* translators: %s: desired start timeframe */

@@ -31,12 +31,16 @@ printf( esc_html__( "Name: %s\n", '6ft8-core' ), esc_html( $name ) );
 printf( esc_html__( "Phone: %s\n", '6ft8-core' ), esc_html( $phone ) );
 /* translators: %s: email address */
 printf( esc_html__( "Email: %s\n", '6ft8-core' ), esc_html( $email ) );
-/* translators: %s: service name */
-printf( esc_html__( "Service: %s\n", '6ft8-core' ), esc_html( $service ) );
+if ( $service ) {
+	/* translators: %s: service name */
+	printf( esc_html__( "Service: %s\n", '6ft8-core' ), esc_html( $service ) );
+}
 /* translators: %s: project location */
 printf( esc_html__( "Location: %s\n", '6ft8-core' ), esc_html( $location ) );
-/* translators: %s: budget range */
-printf( esc_html__( "Budget: %s\n", '6ft8-core' ), esc_html( $budget ) );
+if ( $budget ) {
+	/* translators: %s: budget range */
+	printf( esc_html__( "Budget: %s\n", '6ft8-core' ), esc_html( $budget ) );
+}
 /* translators: %s: start timeframe */
 printf( esc_html__( "Start: %s\n", '6ft8-core' ), esc_html( $timeframe ) );
 /* translators: %s: referral source */

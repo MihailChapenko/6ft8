@@ -1,29 +1,13 @@
 <?php
 /**
  * Request a Quote form (§9.9). Submits to POST /wp-json/cc/v1/leads via
- * assets/js/forms.js. The service <select> is built here directly — this
- * pattern file is a full PHP file re-executed by register_block_pattern()
- * on every request (not baked into the page's saved content, since
- * <!-- wp:pattern --> resolves the current registered content at render
- * time), so querying `service` posts here is safe and always fresh.
+ * assets/js/forms.js. Deliberately short (user request, 2026-12-04): no
+ * service or budget fields — the description covers what the job is, and
+ * CC_Lead_Handler treats both as optional.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
-}
-
-$services = get_posts(
-	array(
-		'post_type'      => 'service',
-		'posts_per_page' => -1,
-		'orderby'        => 'menu_order title',
-		'order'          => 'ASC',
-	)
-);
-
-$service_options = '';
-foreach ( $services as $service ) {
-	$service_options .= sprintf( '<option value="%d">%s</option>', (int) $service->ID, esc_html( get_the_title( $service ) ) );
 }
 
 return array(
@@ -78,43 +62,21 @@ return array(
 			</div>
 
 			<div class="cc-field">
-				<label for="cc_quote_service">Service needed <span class="cc-required">*</span></label>
-				<select id="cc_quote_service" name="serviceId" required>
-					<option value="">Select a service&hellip;</option>
-					' . $service_options . '
-				</select>
-				<p class="cc-field__error" data-field="serviceId"></p>
-			</div>
-
-			<div class="cc-field">
 				<label for="cc_quote_location">Project location (city or postal code) <span class="cc-required">*</span></label>
 				<input type="text" id="cc_quote_location" name="location" required maxlength="255" />
 				<p class="cc-field__error" data-field="location"></p>
 			</div>
 
-			<div class="cc-field-row">
-				<div class="cc-field">
-					<label for="cc_quote_budget">Estimated budget range</label>
-					<select id="cc_quote_budget" name="budgetRange">
-						<option value="">Prefer not to say</option>
-						<option value="under_25k">Under $25k</option>
-						<option value="25k_100k">$25k&ndash;$100k</option>
-						<option value="100k_500k">$100k&ndash;$500k</option>
-						<option value="over_500k">Over $500k</option>
-						<option value="not_sure">Not sure</option>
-					</select>
-				</div>
-				<div class="cc-field">
-					<label for="cc_quote_timeframe">Desired start timeframe</label>
-					<select id="cc_quote_timeframe" name="startTimeframe">
-						<option value="">Select&hellip;</option>
-						<option value="asap">As soon as possible</option>
-						<option value="within_1_month">Within 1 month</option>
-						<option value="1_3_months">1&ndash;3 months</option>
-						<option value="3_6_months">3&ndash;6 months</option>
-						<option value="planning_only">Just planning</option>
-					</select>
-				</div>
+			<div class="cc-field">
+				<label for="cc_quote_timeframe">Desired start timeframe</label>
+				<select id="cc_quote_timeframe" name="startTimeframe">
+					<option value="">Select&hellip;</option>
+					<option value="asap">As soon as possible</option>
+					<option value="within_1_month">Within 1 month</option>
+					<option value="1_3_months">1&ndash;3 months</option>
+					<option value="3_6_months">3&ndash;6 months</option>
+					<option value="planning_only">Just planning</option>
+				</select>
 			</div>
 
 			<div class="cc-field">

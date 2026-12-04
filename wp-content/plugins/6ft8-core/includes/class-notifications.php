@@ -49,7 +49,9 @@ class CC_Notifications {
 			'name'             => $lead['full_name'],
 			'phone'            => $lead['phone'],
 			'email'            => $lead['email'],
-			'service'          => $service ? $service : __( 'Not specified', '6ft8-core' ),
+			// The quote form no longer asks for a service or budget; the template
+			// prints those lines only when a value exists (older leads, API clients).
+			'service'          => $service,
 			'location'         => $lead['location'] ? $lead['location'] : __( 'Not specified', '6ft8-core' ),
 			'budget'           => $this->format_choice( $lead['budget_range'] ?? '' ),
 			'timeframe'        => $this->format_choice( $lead['start_timeframe'] ?? '' ),
@@ -88,10 +90,11 @@ class CC_Notifications {
 			return;
 		}
 
-		$service   = $lead['service_id'] ? get_the_title( (int) $lead['service_id'] ) : __( 'your project', '6ft8-core' );
-		$city      = $lead['location'] ? $lead['location'] : __( 'your area', '6ft8-core' );
-		$timeframe = $this->format_choice( $lead['start_timeframe'] ?? '' );
-		$timeframe = $timeframe ? $timeframe : __( 'To be discussed', '6ft8-core' );
+		$service_name = $lead['service_id'] ? get_the_title( (int) $lead['service_id'] ) : '';
+		$service      = $service_name ? $service_name : __( 'your project', '6ft8-core' );
+		$city         = $lead['location'] ? $lead['location'] : __( 'your area', '6ft8-core' );
+		$timeframe    = $this->format_choice( $lead['start_timeframe'] ?? '' );
+		$timeframe    = $timeframe ? $timeframe : __( 'To be discussed', '6ft8-core' );
 
 		$company = wp_parse_args(
 			get_option( CC_Settings::OPTION_COMPANY, array() ),
@@ -106,6 +109,7 @@ class CC_Notifications {
 			'name'           => $lead['full_name'],
 			'company_name'   => get_bloginfo( 'name' ),
 			'service'        => $service,
+			'service_name'   => $service_name,
 			'city'           => $city,
 			'timeframe'      => $timeframe,
 			'phone'          => $company['phone'],

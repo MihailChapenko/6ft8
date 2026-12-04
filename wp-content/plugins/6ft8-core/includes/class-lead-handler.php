@@ -301,8 +301,11 @@ class CC_Lead_Handler {
 		}
 
 		if ( 'quote' === $lead_type ) {
-			if ( ! $fields['serviceId'] || ! get_post( $fields['serviceId'] ) ) {
-				$errors['serviceId'] = __( 'Select a service.', '6ft8-core' );
+			// The quote form no longer asks for a service (or a budget). An API
+			// client may still send one; an unknown ID is rejected rather than
+			// stored.
+			if ( $fields['serviceId'] && 'service' !== get_post_type( $fields['serviceId'] ) ) {
+				$errors['serviceId'] = __( 'Select a valid service.', '6ft8-core' );
 			}
 			if ( ! in_array( $fields['projectType'], array( 'residential', 'commercial', 'industrial' ), true ) ) {
 				$errors['projectType'] = __( 'Select a project type.', '6ft8-core' );
